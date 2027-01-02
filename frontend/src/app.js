@@ -75,7 +75,6 @@ const EMBEDDED = window.self !== window.top || window.location.pathname.includes
 // Remembered per browser; storage may be unavailable (private mode, previews)
 const ADVANCED_KEY = "sunflow.advanced";
 
-const REQUIRED_PARAMS = new Set(["capacity_wh", "tank_l"]);
 
 const DIRECT_CONNECTIONS = { modbus_tcp: "Modbus TCP", http: "HTTP" };
 
@@ -776,7 +775,15 @@ class SunflowApp extends LitElement {
     return (this._integrations ?? [])
       .filter((i) => this._selected.has(i.entry_id))
       .flatMap((i) => i.devices.map((d) => ({ ...d, integration: i.name ?? i.title })))
-      .filter((d) => d.profile);
+      // One switched off in its own program (a loadpoint disabled in evcc) is no candidate, only shown (_switchedOff)
+      .filter((d) => d.profile && (!d.switched_off || this._taken(d)));
+  }
+
+  /** Devices switched off where they are configured and not taken over: nothing to do for them. */
+  get _switchedOff() {
+    return (this._integrations ?? [])
+      .flatMap((i) => i.devices.map((d) => ({ ...d, integration: i.name ?? i.title })))
+      .filter((d) => d.switched_off && !this._taken(d));
   }
 
   /** Save what the current step has edited but not saved yet; false keeps the user there. */
@@ -2508,7 +2515,8 @@ class SunflowApp extends LitElement {
 
   _renderIntegration(integration) {
     const selected = this._selected.has(integration.entry_id);
-    const matched = integration.devices.filter((d) => d.profile);
+    const matched = integration.devices.filter((d) => d.profile && !d.switched_off);
+    const off = integration.devices.find((d) => d.switched_off)?.switched_off;
     const capabilities = matched.flatMap((d) => d.capabilities ?? []);
     // Devices only adding values to a recognized one (the UART device of a heat pump), wherever they hang
     const all = integration.devices.flatMap((d) => [d, ...(d.components ?? [])]);
@@ -2516,6 +2524,7 @@ class SunflowApp extends LitElement {
     let chip;
     if (!integration.supported) chip = html`<span class="chip warn">${t("Nicht unterstützt – Schalter oder Steckdosen unten als eigene Verbraucher hinzufügen")}</span>`;
     else if (matched.length === 0 && integration.optimizers) chip = html`<span class="chip ok">${t("Unterstützt · Optimierer")}</span>`;
+    else if (matched.length === 0 && off) chip = html`<span class="chip neutral">${t("In {program} deaktiviert", { program: off })}</span>`;
     else if (matched.length === 0) chip = html`<span class="chip warn">${t("Kein passendes Profil")}</span>`;
     else if (isControllable(capabilities) || matched.some((d) => d.writes)) chip = html`<span class="chip ok">${t("Unterstützt · steuerbar")}</span>`;
     else chip = html`<span class="chip neutral">${t("Unterstützt · nur lesen")}</span>`;
@@ -2566,17 +2575,18 @@ class SunflowApp extends LitElement {
     return Boolean(this._configDevices[device.device_id]);
   }
 
-  /** Planning cannot do without these Kenndaten (others, e.g. a learned daily need, may stay empty). */
-  _missingFacts(stored) {
-    return Boolean(stored) && (this._params[stored.id] ?? []).some(
-      (p) => REQUIRED_PARAMS.has(p.name) && (p.effective === null || p.effective === undefined),
-    );
+  /** Names of the Kenndaten planning leaves the device out without (others, e.g. a learned daily need, may stay empty). */
+  _lackingFacts(stored) {
+    return (stored ? this._params[stored.id] ?? [] : []).filter((p) => p.lacking).map((p) => paramLabel(p.name));
   }
 
-  /** Done in the first setup: taken over and nothing it needs missing. */
+  _missingFacts(stored) {
+    return this._lackingFacts(stored).length > 0;
+  }
+
+  /** Done in the first setup: taken over. Missing Kenndaten can follow later, the summary names them. */
   _deviceDone(device) {
-    const stored = this._configDevices[device.device_id];
-    return Boolean(stored) && !this._dirty.has(device.device_id) && !this._missingFacts(stored);
+    return this._taken(device) && !this._dirty.has(device.device_id);
   }
 
   /** The page open within "Geräte": the one chosen, else where the first setup goes on, else all devices. */
@@ -2717,6 +2727,9 @@ class SunflowApp extends LitElement {
     const chosen = this._chosenDevices;
     const at = chosen.findIndex((d) => d.device_id === device.device_id);
     const batteries = (device.capabilities ?? []).includes("battery") && this._taken(device);
+    const lacking = this._lackingFacts(this._configDevices[device.device_id]);
+    const preview = this._previews[device.device_id];
+    const unmatched = (preview?.roles ?? []).filter((r) => r.missing && !r.optional).map((r) => roleLabel(r.role));
     return html`
       <div class="heading">
         ${first
@@ -2725,6 +2738,15 @@ class SunflowApp extends LitElement {
               <p class="muted help">${t("Passen die Live-Werte zu dem, was deine Anlage gerade tut? Dann „Übernehmen und weiter“. Fehlt etwas, zeigt die Karte es an; „Entitäten zuordnen“ ändert, welche Werte Sunflow nimmt.")}</p>`
           : html`<button class="link back" @click=${() => this._openDeviceItem("")}>‹ ${t("Alle Geräte")}</button><h1>${device.name}</h1>`}
       </div>
+      ${device.switched_off ? html`<div class="alert info">ℹ ${t("In {program} deaktiviert. Sunflow plant dieses Gerät wieder ein, sobald es dort aktiv ist.", { program: device.switched_off })}</div>` : nothing}
+      ${first && lacking.length
+        ? html`<div class="alert info">ℹ ${t("Übernommen. Noch offen: {values}. Trag es unten ein, oder geh weiter und hol es später nach; bis dahin plant Sunflow dieses Gerät nicht ein.", { values: lacking.join(", ") })}</div>`
+        : nothing}
+      ${first && preview && !preview.complete && !this._taken(device)
+        ? html`<div class="alert info">ℹ ${unmatched.length
+            ? t("Nicht gefunden: {values}. Wähle sie unter „Entitäten zuordnen“ aus, oder geh ohne dieses Gerät weiter. Aufnehmen kannst du es jederzeit später.", { values: unmatched.join(", ") })
+            : t("Dieses Gerät lässt sich gerade nicht übernehmen. Geh ohne es weiter; aufnehmen kannst du es jederzeit später.")}</div>`
+        : nothing}
       ${this._renderDevice(device, true)}
       ${batteries ? html`<sf-batteries></sf-batteries>` : nothing}
     `;
@@ -2756,6 +2778,14 @@ class SunflowApp extends LitElement {
             </label>`;
           })}</div>`
         : html`<p class="muted">${t("Keine Geräte mit passendem Profil gefunden. Zurück zu den Integrationen, oder unter „Fehlt etwas?“ Zähler und Verbraucher von Hand anlegen.")}</p>`}
+      ${this._switchedOff.length
+        ? html`<h2 class="category">${t("Nichts zu tun")}</h2>
+            <div class="device-rows">${this._switchedOff.map((d) => html`<div class="device-row choose">
+              <span class="row-main"><strong>${d.name}</strong>
+                <span class="small muted">${t("In {program} deaktiviert, du musst nichts tun. Aktivierst du es dort, findet Sunflow es hier.", { program: d.switched_off })}</span></span>
+              <span class="chip neutral">${t("deaktiviert")}</span>
+            </div>`)}</div>`
+        : nothing}
     `;
   }
 
@@ -2783,11 +2813,16 @@ class SunflowApp extends LitElement {
     const order = ["choose", ...(this._setupDevices.chosen ? chosen.map((d) => d.device_id) : []), "missing"];
     const index = order.indexOf(item);
     const back = index > 0 ? () => this._openDeviceItem(order[index - 1]) : () => this._goTo(this._firstStep(-1));
+    // Taking a device over can move it in the list (a heating rod from the wallboxes to heat): on to the next one
+    // still open, wherever it stands
+    const open = () => {
+      const left = this._chosenDevices.filter((d) => d.device_id !== item && !this._deviceDone(d)).map((d) => d.device_id);
+      return left.find((id) => order.indexOf(id) > index) ?? left[0];
+    };
     const next = async () => {
       if (item === "missing") return this._goTo(this._firstStep(1));
       if (item === "choose") this._chooseDevices(true);
-      const following = item === "choose" ? chosen[0]?.device_id ?? "missing" : order[index + 1] ?? "missing";
-      return this._openDeviceItem(following);
+      return this._openDeviceItem(open() ?? (item === "choose" ? chosen[0]?.device_id : order[index + 1]) ?? "missing");
     };
     if (at < 0) {
       return html`<div class="footer">
@@ -2798,28 +2833,31 @@ class SunflowApp extends LitElement {
     }
     const device = chosen[at];
     const preview = this._previews[device.device_id];
-    const done = this._deviceDone(device);
+    const taken = this._taken(device);
+    const skip = async () => { this._skipDevice(device, true); await this._openDeviceItem(open() ?? "missing"); };
+    // Nothing on a device may hold up the setup: what cannot be taken over is left out
+    const unusable = preview && !preview.complete;
     return html`<div class="footer">
       <button class="secondary" @click=${back}>${t("Zurück")}</button>
       <span class="spacer"></span>
-      ${this._taken(device) ? nothing : html`<button class="secondary" @click=${async () => { this._skipDevice(device, true); await this._openDeviceItem(order[index + 1] ?? "missing"); }}>${t("Überspringen")}</button>`}
-      ${done
+      ${taken || unusable ? nothing : html`<button class="secondary" @click=${skip}>${t("Überspringen")}</button>`}
+      ${this._deviceDone(device) || (taken && unusable)
         ? html`<button class="primary" @click=${next}>${t("Weiter")}</button>`
-        : html`<button class="primary" ?disabled=${this._busy.has(device.device_id) || !preview?.complete} @click=${() => this._takeAndGoOn(device, next)}>
+        : unusable
+        ? html`<button class="primary" @click=${skip}>${t("Ohne dieses Gerät weiter")}</button>`
+        : html`<button class="primary" ?disabled=${this._busy.has(device.device_id) || !preview} @click=${() => this._takeAndGoOn(device, () => this._openDeviceItem(open() ?? "missing"))}>
             ${t("Übernehmen und weiter")}</button>`}
     </div>`;
   }
 
-  /** First setup: take the device over (with its edits), then on to the next unless a Kenndatum is still missing. */
+  /** First setup: take the device over (with its edits), then on to the next; once shown what is still open. */
   async _takeAndGoOn(device, next) {
     if (!this._taken(device) || this._dirty.has(device.device_id)) await this._accept(device);
     if (this._error) return;
     await this._savePending();
     await this._loadParameters();
-    if (this._missingFacts(this._configDevices[device.device_id])) {
-      this._error = t("Für {name} fehlt noch eine Angabe in den Kenndaten (z. B. die Kapazität).", { name: device.name });
-      return;
-    }
+    // The fields for it only exist now; the page says so and "Weiter" goes on
+    if (this._missingFacts(this._configDevices[device.device_id])) return window.scrollTo({ top: 0 });
     await next();
   }
 

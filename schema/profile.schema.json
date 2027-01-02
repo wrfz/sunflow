@@ -39,6 +39,17 @@
       }
     },
     "match": {"$ref": "#/$defs/match"},
+    "switched_off": {
+      "description": "The device is switched off where it is configured: the entity with this key has this state. Sunflow then neither offers it nor reports it as unknown; by names the program for the UI.",
+      "type": "object",
+      "required": ["key", "state", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"type": "string"},
+        "state": {"type": "string"},
+        "by": {"type": "string", "minLength": 1}
+      }
+    },
     "recommends": {
       "description": "Another profile that serves the same device better, shown when setting the device up and on its page in the settings.",
       "type": "object",

@@ -14,6 +14,9 @@ match:
   model: ["Loadpoint*", "Ladepunkt*"]
   requires: [charge_power, mode]
 
+# Disabled in evcc's configuration: the integration offers only this sensor then
+switched_off: {key: disabled_in_config, state: "on", by: evcc}
+
 name_strip: ["evcc - ", "Loadpoint ", "Ladepunkt ", " [evcc]"]
 
 capabilities: [loadpoint]

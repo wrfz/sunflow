@@ -114,6 +114,10 @@ def writes_min_soc(profile: dict[str, Any]) -> bool:
     return any("min_soc" in str(step) for action in ("auto", "release") for step in steps.get(action, []))
 
 
+# Planning leaves a battery or tank out until these are known
+NEEDED_PARAMETERS = frozenset({"capacity_wh", "tank_l"})
+
+
 def device_parameters(
     profile: dict[str, Any], device: DeviceConfig, snapshot: Snapshot, modules: list[str] | None = None
 ) -> list[dict[str, Any]]:
@@ -144,9 +148,8 @@ def device_parameters(
                 "written": name == "min_soc" and writes_min_soc(profile),
                 "reported": reported,
                 "default": default,
-                "effective": next(
-                    (v for v in (stored, derived, default) if v is not None), None
-                ),
+                "effective": (effective := next((v for v in (stored, derived, default) if v is not None), None)),
+                "lacking": name in NEEDED_PARAMETERS and not effective,
             }
         )
     return result

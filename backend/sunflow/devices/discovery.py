@@ -36,6 +36,8 @@ class DiscoveredDevice:
     # A device only adding values to another one (the UART device next to a heat pump's CAN device): that
     # device's profile
     companion_of: str | None = None
+    # Switched off where it is configured (a loadpoint disabled in evcc): that program's name
+    switched_off: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -453,6 +455,21 @@ def match_problems(
     return best[1] if best else None
 
 
+def switched_off_by(
+    library: ProfileLibrary, domain: str, device_entities: list[dict[str, Any]], states: dict[str, dict[str, Any]]
+) -> str | None:
+    """The program a device is switched off in, by the integration's profiles; it may lack what they match on."""
+    return next(
+        (
+            spec["by"]
+            for profile in library.for_integration(domain) if (spec := profile.get("switched_off"))
+            for e in device_entities
+            if entity_has_key(e, spec["key"]) and states.get(e["entity_id"], {}).get("state") == spec["state"]
+        ),
+        None,
+    )
+
+
 # Profile sections whose steps write entities
 WRITING_SECTIONS = ("primitive", "battery_control", "pv_limit", "charge_control", "phase_switch", "control_mode")
 
@@ -606,6 +623,10 @@ def discover(
                     domain not in SHARED_INTEGRATIONS or _carries_required_key(library, domain, all_by_device.get(device["id"], []))
                 ),
             )
+        for device_id, discovered in by_id.items():
+            discovered.switched_off = switched_off_by(library, domain, all_by_device.get(device_id, []), snapshot.states)
+            if discovered.switched_off is not None:
+                discovered.mismatch = None
         from .resolver import device_fits  # noqa: PLC0415 - the resolver imports this module
 
         companions = companion_models(library, domain)
