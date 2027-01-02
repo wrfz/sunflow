@@ -88,5 +88,8 @@ names), which are taken from their documentation or source code:
 
 - **evcc** (https://github.com/evcc-io/evcc, MIT License): register maps of the wallboxes in
   `profiles/loadpoints/direct/` and of `profiles/inverters/direct/victron_gx.yaml`.
+- **e3dc-ess-modbus** (https://github.com/AlCalzone/e3dc-ess-modbus, Apache License 2.0): register map of
+  `profiles/inverters/direct/e3dc.yaml`, compared with evcc and **openWB**
+  (https://github.com/openWB/core, GPL-3.0; facts only).
 - **Home Assistant integrations** named in each profile's header comment: entity keys, units,
   states, options and actions.

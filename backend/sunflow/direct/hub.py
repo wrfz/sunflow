@@ -9,9 +9,9 @@ import logging
 from typing import Any
 
 from sunflow.devices.discovery import DIRECT_DOMAIN, Snapshot
-from sunflow.i18n import N_, t
+from sunflow.i18n import N_, language, t
 
-from .transports import HttpTransport, Transport, TransportError, Unreachable, make_transport
+from .transports import HttpTransport, Refused, Transport, TransportError, Unreachable, make_transport
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +56,12 @@ class DirectDevice:
     error: str | None = None
     # Not a single answer in the last poll
     silent: bool = False
+    # It answered as the device its profile is for (connection.identify)
+    identified: bool = False
+    # Optional points the device does not have; asked again once it was away (a firmware update)
+    refused: set[str] = field(default_factory=set)
+    # Optional points that had a value: these are entities from then on
+    seen: set[str] = field(default_factory=set)
     # Sunflow controls the device: its keepalive runs (a charger falls back to its own safe mode without)
     held: bool = False
     keepalive_at: datetime | None = None
@@ -72,20 +78,57 @@ class DirectDevice:
         """Readable values of the profile: key -> register or JSON path."""
         return self.profile["connection"].get("points", {})
 
+    @property
+    def present(self) -> dict[str, dict[str, Any]]:
+        """The points this device has: without the optional ones that never had a value."""
+        return {key: point for key, point in self.points.items() if key in self.seen or not point.get("optional")}
+
+    async def _identify(self) -> str | None:
+        """Check the register that tells the device and its protocol apart; the error, or None."""
+        spec = self.profile["connection"].get("identify")
+        if spec is None or self.identified:
+            return None
+        try:
+            self.identified = await self.transport.read(spec) == spec["value"]
+        except Refused:
+            self.identified = False
+        if self.identified:
+            return None
+        return spec["hint_en"] if language() == "en" else spec["hint"]
+
     async def poll(self) -> None:
         """Read every point; a failed point is unknown, the others stay readable."""
         if isinstance(self.transport, HttpTransport):
             self.transport.new_poll()
         errors = []
         unanswered, answered = 0, not self.points
+        try:
+            foreign = await self._identify()
+        except TransportError as err:
+            foreign = str(err)
+            answered = not isinstance(err, Unreachable)
+        else:
+            answered = answered or foreign is not None
+        if foreign is not None:
+            # Values of another device or protocol would be nonsense
+            errors.append(foreign)
         for key, point in self.points.items():
-            if unanswered >= GIVE_UP_AFTER:
+            if foreign is not None or unanswered >= GIVE_UP_AFTER or key in self.refused:
                 self.values[key] = None
                 continue
             try:
                 self.values[key] = await self.transport.read(point)
+                if self.values[key]:
+                    self.seen.add(key)
             except TransportError as err:
                 self.values[key] = None
+                if point.get("optional") and isinstance(err, Refused):
+                    self.refused.add(key)
+                    unanswered, answered = 0, True
+                    continue
+                if isinstance(err, Refused):
+                    # Perhaps its protocol was changed: looked at again with the next poll
+                    self.identified = False
                 errors.append(f"{key}: {err}")
                 if isinstance(err, Unreachable):
                     unanswered += 1
@@ -95,6 +138,9 @@ class DirectDevice:
             # It may have restarted: what it does not keep in flash is written again
             self.forget(flash=False)
         self.silent = not answered
+        if self.silent:
+            self.identified = False
+            self.refused.clear()
         self.read_at = datetime.now(UTC)
         error = "; ".join(errors) or None
         # Once when reading starts to fail and when it works again, not every poll
@@ -152,7 +198,7 @@ class DirectDevice:
                 "config_entry_id": DOMAIN,
                 "disabled_by": None,
             }
-            for key in self.points
+            for key in self.present
         ]
 
     def entity_id(self, key: str) -> str:
@@ -163,7 +209,7 @@ class DirectDevice:
         """Current states of the pseudo entities."""
         changed = (self.read_at or datetime.now(UTC)).isoformat()
         result = {}
-        for key, point in self.points.items():
+        for key, point in self.present.items():
             value = self.values.get(key)
             attributes = {"friendly_name": f"{self.name} {key}"}
             if unit := point.get("unit"):
