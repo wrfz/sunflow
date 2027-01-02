@@ -1,1 +1,0 @@
-The setup no longer gets stuck on a device: a missing battery capacity or tank volume can be entered later (the summary names it), a device with missing values can be left out, and loadpoints disabled in evcc are shown as "nothing to do" instead of as unknown.
