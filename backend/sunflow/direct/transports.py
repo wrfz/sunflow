@@ -5,7 +5,7 @@ from typing import Any, Protocol
 import aiohttp
 
 from .codec import decode, decode_text, encode, words
-from .modbus import ModbusError, ModbusTcpClient, ModbusUnreachable
+from .modbus import ModbusError, ModbusRefused, ModbusTcpClient, ModbusUnreachable
 
 
 class TransportError(Exception):
@@ -14,6 +14,10 @@ class TransportError(Exception):
 
 class Unreachable(TransportError):
     """The device does not answer at all: the next request would wait for its timeout too."""
+
+
+class Refused(TransportError):
+    """The device answers, but does not have this value (older firmware, another model or protocol)."""
 
 
 class Transport(Protocol):
@@ -32,9 +36,9 @@ class Transport(Protocol):
 class ModbusTransport:
     """Points and steps are registers: address, type, encoding, scale."""
 
-    def __init__(self, host: str, port: int, unit_id: int, word_order: str = "big") -> None:
+    def __init__(self, host: str, port: int, unit_id: int, word_order: str = "big", gap: float = 0.0) -> None:
         """Initialize the transport."""
-        self.client = ModbusTcpClient(host, port, unit_id)
+        self.client = ModbusTcpClient(host, port, unit_id, gap=gap)
         self._word_order = word_order
 
     async def read(self, point: dict[str, Any]) -> float | str:
@@ -49,6 +53,8 @@ class ModbusTransport:
             regs = await self.client.read(point["address"], words(encoding), point.get("type", "holding"))
         except ModbusUnreachable as err:
             raise Unreachable(str(err)) from err
+        except ModbusRefused as err:
+            raise Refused(str(err)) from err
         except ModbusError as err:
             raise TransportError(str(err)) from err
         raw = decode(regs, encoding, 1.0, self._word_order)
@@ -173,7 +179,8 @@ def make_transport(
     match connection["type"]:
         case "modbus_tcp":
             unit = unit_id if unit_id is not None else connection.get("unit_id", 1)
-            return ModbusTransport(host, port or connection.get("port", 502), unit, connection.get("word_order", "big"))
+            gap = connection.get("request_gap_ms", 0) / 1000
+            return ModbusTransport(host, port or connection.get("port", 502), unit, connection.get("word_order", "big"), gap)
         case "http":
             return HttpTransport(host, port or connection.get("port", 80), remote, headers)
     raise ValueError(f"Unknown connection type {connection['type']}")

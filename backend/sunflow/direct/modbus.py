@@ -13,6 +13,8 @@ WRITE_COIL = 5
 WRITE_SINGLE = 6
 WRITE_MULTIPLE = 16
 MAX_READ = 125
+# Exception codes: illegal function, illegal data address
+REFUSED = {1, 2}
 
 
 class ModbusError(Exception):
@@ -23,6 +25,10 @@ class ModbusUnreachable(ModbusError):
     """Nobody answers: no connection or a timeout."""
 
 
+class ModbusRefused(ModbusError):
+    """The device does not have what was asked for (illegal function or address)."""
+
+
 class ModbusTcpClient:
     """One connection to a device; requests are serialized.
 
@@ -30,12 +36,14 @@ class ModbusTcpClient:
     time, so the connection is kept open and reopened after an error.
     """
 
-    def __init__(self, host: str, port: int = 502, unit_id: int = 1, timeout: float = 5.0) -> None:
-        """Initialize the client; it connects on the first request."""
+    def __init__(self, host: str, port: int = 502, unit_id: int = 1, timeout: float = 5.0, gap: float = 0.0) -> None:
+        """Initialize the client; it connects on the first request. gap: seconds between two requests."""
         self.host = host
         self.port = port
         self.unit_id = unit_id
         self._timeout = timeout
+        self._gap = gap
+        self._next_request = 0.0
         self._lock = asyncio.Lock()
         self._transactions = itertools.cycle(range(1, 0x10000))
         self._reader: asyncio.StreamReader | None = None
@@ -80,6 +88,10 @@ class ModbusTcpClient:
 
     async def _request(self, pdu: bytes) -> bytes:
         async with self._lock:
+            loop = asyncio.get_running_loop()
+            if (wait := self._next_request - loop.time()) > 0:
+                await asyncio.sleep(wait)
+            self._next_request = loop.time() + self._gap
             try:
                 return await asyncio.wait_for(self._exchange(pdu), self._timeout)
             except (TimeoutError, OSError, asyncio.IncompleteReadError) as err:
@@ -101,5 +113,6 @@ class ModbusTcpClient:
             if answer == transaction:
                 break
         if body[0] & 0x80:
-            raise ModbusError(f"Exception {body[1]} for function {body[0] & 0x7F}")
+            error = ModbusRefused if body[1] in REFUSED else ModbusError
+            raise error(f"Exception {body[1]} for function {body[0] & 0x7F}")
         return body

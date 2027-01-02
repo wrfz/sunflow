@@ -62,11 +62,12 @@ async def direct_status(request: Request) -> dict[str, dict[str, Any]]:
     }
 
 
-async def _connect(request: Request) -> None:
-    """Take the configuration over and read once, so the device shows values right away."""
+async def _connect(request: Request, device_id: str) -> str | None:
+    """Take the configuration over and read once, so the device shows values right away; its error, if any."""
     hub: DirectHub = request.app.state.direct
     await hub.sync(request.app.state.store.load(), _library(request))
     await hub.poll()
+    return device.error if (device := hub.devices.get(device_id)) is not None else None
 
 
 def _remote(remote: str | None) -> str | None:
@@ -150,9 +151,9 @@ async def add_direct_device(request: Request, body: DirectDevice) -> dict[str, A
     device.ha_device_id = direct_device_id(device.id)
     config.devices.append(device)
     store.save(config)
-    await _connect(request)
+    error = await _connect(request, device.id)
     _replan(request)
-    return device_with_relations(config, device)
+    return device_with_relations(config, device) | {"read_error": error}
 
 
 @router.put("/config/devices/direct/{device_id}")
@@ -165,5 +166,5 @@ async def update_direct_device(request: Request, device_id: str, body: DirectDev
     device.connection = Connection(host=body.host.strip(), port=body.port, unit_id=body.unit_id, remote=_remote(body.remote))
     device.name = body.name.strip() or device.name
     store.save(config)
-    await _connect(request)
-    return device_with_relations(config, device)
+    error = await _connect(request, device.id)
+    return device_with_relations(config, device) | {"read_error": error}

@@ -9,7 +9,7 @@
   inverter, `goecharger_mqtt` for the wallbox, Solcast or Forecast.Solar for the PV forecast and
   an integration for the electricity price. See [Supported devices](devices.md) and
   [Electricity prices](prices.md) for what Sunflow knows.
-- Some devices without an integration (e.g. Victron GX) Sunflow connects directly via Modbus TCP.
+- Some devices without an integration (e.g. Victron GX or E3/DC) Sunflow connects directly via Modbus TCP.
 
 Home Assistant is not strictly needed: started as a process of its own without `SUNFLOW_HA_TOKEN` (see
 [README](../../README.md#development)), Sunflow works only with devices you connect directly. There are no

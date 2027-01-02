@@ -2355,7 +2355,7 @@ class SunflowApp extends LitElement {
     if (form === null) {
       return html`<section class="device compact">
         <div class="device-title">${t("Ohne Home-Assistant-Integration")}</div>
-        <p class="small muted help">${t("Geräte ohne passende Integration liest und steuert Sunflow selbst über das Netzwerk: Wechselrichter wie Victron (GX) und viele Wallboxen über Modbus TCP, EEBUS-Wallboxen über die App „Sunflow EEBUS“.")}</p>
+        <p class="small muted help">${t("Geräte ohne passende Integration liest und steuert Sunflow selbst über das Netzwerk: Wechselrichter wie Victron (GX) und E3/DC sowie viele Wallboxen über Modbus TCP, EEBUS-Wallboxen über die App „Sunflow EEBUS“.")}</p>
         <div class="actions-row"><button class="secondary" @click=${() => this._openDirect()}>${t("Gerät direkt anbinden …")}</button>
           <button class="link" @click=${() => openCatalog()}>${t("Welche Geräte gehen direkt?")}</button></div>
       </section>`;
@@ -2505,7 +2505,9 @@ class SunflowApp extends LitElement {
       this._configDevices = { ...this._configDevices, [saved.ha_device_id]: saved };
       await this._loadDiscovery();
       this._direct = null;
-      this._error = null;
+      this._error = saved.read_error
+        ? t("Das Gerät ist hinzugefügt, ließ sich aber noch nicht vollständig lesen: {error}", { error: saved.read_error })
+        : null;
     } catch (err) {
       this._error = t("Gerät konnte nicht angebunden werden: {error}", { error: err.message });
     } finally {

@@ -9,7 +9,7 @@
   den Wechselrichter, `goecharger_mqtt` für die Wallbox, Solcast oder Forecast.Solar für die
   PV-Prognose und eine Integration für den Strompreis. Welche Sunflow kennt, steht unter
   [Unterstützte Geräte](geraete.md) und [Strompreise](strompreise.md).
-- Einige Geräte ohne Integration (z. B. Victron GX) bindet Sunflow direkt per Modbus TCP an.
+- Einige Geräte ohne Integration (z. B. Victron GX oder E3/DC) bindet Sunflow direkt per Modbus TCP an.
 
 Home Assistant ist nicht zwingend: Als eigener Prozess gestartet, ohne `SUNFLOW_HA_TOKEN` (siehe
 [README](../README.md#development)), arbeitet Sunflow nur mit Geräten, die du direkt anbindest. Meldungen
