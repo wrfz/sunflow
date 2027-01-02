@@ -1,0 +1,1 @@
+"Connect device directly" (devices without an integration in Home Assistant) moved from Settings → Integrations to Settings → Devices, in the first setup to the choice of devices. Once connected, the device's page opens with its live values.
