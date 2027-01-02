@@ -4,6 +4,8 @@
   of the heating surface type (HEATING_SURFACES); never outside the written entity's own range
   (its min/max in Home Assistant).
 - Rounding to the entity's step, always the safe way where it protects (up).
+- Deadband of writing (12): the measured swing; a larger one the user sets per heat pump decides only when the
+  flow target is far enough away to head there.
 The heat output range is learned in learned.py; the write budget is in budget.py.
 """
 
@@ -56,7 +58,11 @@ class ControlSettings:
     block_min_s: float = BLOCK_MIN_S
     # The heat pump has the room thermostat input (role heating_block)
     has_block: bool = True
+    # Deadband of writing (12): the measured swing of the plant, at least the step
     deadband: float = DEADBAND_K
+    # The user's larger deadband (device setting, 12): how far the flow target must be from where the set value
+    # heads before it heads there; None: the measured one
+    user_deadband: float | None = None
     # Minimum spacing of two writes of the set value (12): normal and for protection steps
     min_interval_s: float = WRITE_MIN_INTERVAL_S
     protect_interval_s: float = WRITE_PROTECT_INTERVAL_S
@@ -86,6 +92,11 @@ class ControlSettings:
         return self.labels.get(role) or t(DEFAULT_LABELS.get(role, role))
 
     @property
+    def target_deadband(self) -> float:
+        """How far the flow target must be from where the set value heads before it heads to the target (12)."""
+        return max(self.deadband, self.user_deadband or 0.0)
+
+    @property
     def slope_range(self) -> tuple[float, float]:
         return self.slope_min, self.slope_max
 
@@ -96,6 +107,7 @@ class ControlSettings:
         infos: dict[str, EntityInfo | None] | None,
         user_min: float | None = None,
         user_max: float | None = None,
+        user_deadband: float | None = None,
     ) -> "ControlSettings":
         """The profile's flow_control, the written flow entity and the heat pump's own curve (infos: role -> what
         its entity offers); defaults where missing."""
@@ -130,12 +142,19 @@ class ControlSettings:
             entity_max=_optional(entity.maximum if entity else None),
             user_min=user_min,
             user_max=user_max,
+            user_deadband=user_deadband,
             adopt_delay_s=duration(flow.get("adopt_delay"), ADOPT_DELAY_S).total_seconds(),
             slope_min=slope_min,
             slope_max=slope_max,
             slope_step=slope_step if slope_step > 0 else CURVE_SLOPE_STEP,
             own_curve=OwnCurve.from_profile(curve, infos.get(curve["slope"]["role"]), infos.get(curve["room"]["role"])) if curve else None,
         )
+
+
+def measured_deadband(settings: ControlSettings, steady_swing: float | None) -> float:
+    """The deadband of writing (12): the measured swing, at least the step (the profile's value until the swing
+    is measured)."""
+    return max(steady_swing, settings.step) if steady_swing is not None else settings.deadband
 
 
 def surface_range(surface: str | None) -> tuple[float, float]:
