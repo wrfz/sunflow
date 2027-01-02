@@ -564,3 +564,23 @@ gewählten Personen zu Hause sind, ab dem Tag der Auswahl.
 
 Fasst Geräte, Tarif und Prognose zusammen und markiert, was noch fehlt (siehe
 [Installation und Einrichtung](installation.md#8-übersicht)).
+
+### Daten löschen
+
+Am Ende der Übersicht löschst du, was Sunflow gespeichert hat. Jeder Knopf zeigt, was verschwindet und was
+bleibt, und verlangt, dass du einen Satz abtippst. Rückgängig machen lässt sich das Löschen nicht; der Link
+„Vorher Daten exportieren“ sichert Aufzeichnung und Konfiguration.
+
+- **Aufzeichnungen löschen**: Plan und Messung, Steuerungsprotokoll, Ladevorgänge und Gelerntes. Geräte und
+  Einstellungen bleiben, Sunflow steuert weiter.
+- **Einstellungen löschen**: Geräte, Fahrzeuge, Tarif, Planung, Grundstück und Zugangsschlüssel (MCP, Katalog). Die
+  Einrichtung beginnt von vorn.
+- **Alles löschen**: beides.
+
+Die Sicherungskopien früherer Versionen werden jeweils mit gelöscht. Immer erhalten bleiben die Schreibzähler
+(sie schützen den Speicher deiner Geräte vor zu vielen Schreibvorgängen) und die Schlüssel zur Sunflow-Integration und zur
+EEBUS-App. Die Daten in Home Assistant rührt Sunflow nicht an; manches lernt es aus ihnen wieder.
+
+Vor dem Löschen der Einstellungen schaltet Sunflow die Steuerung aus und gibt alle Geräte zurück. Gelingt das bei
+einem nicht, löscht es nichts und nennt das Gerät. Versuche es dann nach ein paar Minuten erneut, oder lösche
+trotzdem und stelle das Gerät selbst zurück. Danach startet Sunflow neu.

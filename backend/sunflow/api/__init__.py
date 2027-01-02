@@ -17,6 +17,7 @@ from . import (
     optimizers,
     plan,
     plan_pictures,
+    reset,
     setup,
     sources,
     system,
@@ -33,6 +34,7 @@ for _area in (
     house,
     heat_pump,
     device_catalog,
+    reset,
 ):
     router.include_router(_area.router)
 

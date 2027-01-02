@@ -546,3 +546,22 @@ recorded, from the day you choose them.
 
 Lists devices, tariff and forecast and marks what is still missing (see
 [Installation and setup](installation.md#8-summary)).
+
+### Delete data
+
+At the end of the summary you delete what Sunflow has stored. Each button shows what goes and what stays, and
+asks you to type a sentence. Deleting cannot be undone; the link "Export data first" saves the recording and the
+configuration.
+
+- **Delete records**: plan and measurements, control log, charging sessions and what was learned. Devices and
+  settings stay, Sunflow keeps controlling.
+- **Delete settings**: devices, vehicles, tariff, planning, property and access keys (MCP, catalog). The setup starts over.
+- **Delete everything**: both.
+
+The backup copies of earlier versions are deleted along with them. The write counters (they protect the memory of
+your devices from too many writes) and the keys to the Sunflow integration and the EEBUS App always stay. Sunflow
+does not touch the data in Home Assistant; some of it is learned from there again.
+
+Before deleting the settings Sunflow switches control off and hands all devices back. If that fails for one, it
+deletes nothing and names the device. Try again after a few minutes, or delete anyway and set the device back
+yourself. Sunflow then restarts.
