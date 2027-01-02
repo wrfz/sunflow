@@ -247,17 +247,22 @@ cheap electricity Sunflow preheats, with dear electricity it lets the house cool
   While the PV sits at a limit (cut by Sunflow or at the fixed feed-in limit), its power says nothing
   about the sun: Sunflow then keeps planning with the forecast and learns nothing from these quarter
   hours. Once it delivers less than the limit, the measurement counts again.
-- **Snow on the modules**: snow is no soiling: it comes with a snowfall and is gone within hours.
-  Sunflow follows it per plane hour by hour, looking back (36 hours) and ahead with the weather
-  forecast:
+- **Snow on the modules**: snow is no soiling: it comes with a snowfall and goes once it has
+  melted. Sunflow follows per plane and hour how much snow lies there (in mm of water, 1 mm is about 1 cm of
+  snow), looking back (7 days) and ahead with the weather forecast:
   - **It falls** when the weather entity reports snow in frost (up to 1 °C): in its history from two
     hours "snowy" on, in the forecast from 0.5 mm of precipitation on. Or measured: at least two
     planes with enough forecast (from 80 W) deliver less than 10 % of it for two hours in frost.
-  - **It goes** for all planes with thaw (three hours from 3 °C or two hours of rain above 1 °C),
-    and for one plane as soon as it delivers at least 20 % of its forecast again (on grey winter days
-    without snow it is 20 to 40 %).
+  - **It melts** with every hour above 0 °C, the warmer the more (0.15 mm per degree), with rain above 1 °C
+    another 0.5 mm per hour. A thin cover (up to 2 mm) also melts in the sun, down to −3 °C. A little snow is
+    gone within hours that way, much snow stays for days. The melting values are estimates.
+  - **The measurement comes first:** a plane is clear as soon as it delivers at least 20 % of its forecast
+    again (on grey winter days without snow it is 20 to 40 %). If it delivers less below 3 °C, there is still
+    snow, even if it should have melted.
 
-  While a plane is covered, Sunflow plans with 5 % of its PV until the expected thaw. The day's own
+  While a plane is covered, Sunflow plans with 5 % of its PV. The further ahead, the less sure it is that the
+  snow still lies there: from 24 hours on the share rises little by little, to just over 50 % after 4 days. Only
+  the cautious forecast keeps 5 % throughout. The day's own
   correction from the measurement of the last hours pauses then, or the snow would count twice.
   Planning and Analysis show "Snow on … since …" or "Snowfall expected from …", and Sunflow's log
   notes when it starts and ends. Days with frost in daylight do not count for the planes' current

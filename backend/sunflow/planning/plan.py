@@ -75,7 +75,7 @@ from .price_estimate import Estimate, RegionWeather, estimate, from_history
 from .pv_learning import PvCorrection, cloud_class
 from .pv_spread import PvSpread
 from .pv_sun import SunCorrection
-from .snow import SNOW_SHARE, Hour as SnowHour, Snow, follow, forecast_hours
+from .snow import SNOW_SHARE, Hour as SnowHour, Snow, follow, forecast_hours, share_ahead
 from .sources import (
     NO_SCHEDULE_ADAPTERS,
     ForecastPoint,
@@ -870,6 +870,8 @@ class PlanResult:
     unused_pv: dict[str, list[float]] = field(default_factory=dict)
     clouds: list[float | None] = field(default_factory=list)
     temperatures: list[float | None] = field(default_factory=list)
+    # Forecast precipitation (mm in the hour) per slot
+    precipitation: list[float | None] = field(default_factory=list)
     load_model: LoadModel | None = None
     usages: dict[str, ConsumerUsage] = field(default_factory=dict)
     vehicle_usages: dict[str, VehicleUsage] = field(default_factory=dict)
@@ -1997,7 +1999,8 @@ def with_snow(
     plane_expected: dict[str, list[float]],
     snow: Snow,
 ) -> tuple[list[SlotInput], list[tuple[float | None, float | None]]]:
-    """Covered planes deliver SNOW_SHARE of their PV; the slot's PV and its range shrink by their part of it."""
+    """Covered planes deliver little of their PV, the further ahead the less sure (share_ahead); the slot's PV and
+    the upper end of its range shrink by their part of it. The pessimistic case has the snow lying there for sure."""
     slots, ranges = [], []
     for index, (slot, (low, high)) in enumerate(zip(inputs, band, strict=True)):
         covered = snow.at(slot.start) & plane_expected.keys()
@@ -2006,11 +2009,13 @@ def with_snow(
             slots.append(slot)
             ranges.append((low, high))
             continue
+        buried = sum(plane_expected[key][index] for key in covered) / total
+        share = share_ahead(slot.start - inputs[0].start)
+        factor, low_factor = 1.0 - buried * (1.0 - share), 1.0 - buried * (1.0 - SNOW_SHARE)
         for key in covered:
-            plane_expected[key][index] *= SNOW_SHARE
-        factor = sum(powers[index] for powers in plane_expected.values()) / total
-        slots.append(replace(slot, pv_w=slot.pv_w * factor, pv_low_w=slot.pv_low_w * factor if slot.pv_low_w is not None else None))
-        ranges.append((low * factor if low is not None else None, high * factor if high is not None else None))
+            plane_expected[key][index] *= share
+        slots.append(replace(slot, pv_w=slot.pv_w * factor, pv_low_w=slot.pv_low_w * low_factor if slot.pv_low_w is not None else None))
+        ranges.append((low * low_factor if low is not None else None, high * factor if high is not None else None))
     return slots, ranges
 
 
@@ -2645,7 +2650,7 @@ async def compute_plan(
         inputs = corrected
     lap("pv_correction")
     snow = follow(
-        [*snow_past, *[h for h in forecast_hours([slot.start for slot in inputs], weather) if h.start not in {p.start for p in snow_past}]],
+        [*snow_past, *[h for h in forecast_hours([slot.start for slot in inputs], weather, raw_pv) if h.start not in {p.start for p in snow_past}]],
         plane_slots,
     )
     inputs, band = with_snow(inputs, band, plane_expected, snow)
@@ -2820,6 +2825,7 @@ async def compute_plan(
         unused_pv=unused_pv,
         clouds=clouds,
         temperatures=weather["temperature"],
+        precipitation=weather["precipitation"],
         load_model=load_model if load_model is not None and load_model.useful else None,
         usages=usages,
         vehicle_usages=vehicle_usages,

@@ -128,6 +128,18 @@ async def test_runner_records_the_outlook(tmp_path: Path, monkeypatch: pytest.Mo
     assert row["plane_forecasts"] == {"solcast:south": 4500.0}
 
 
+def test_the_forecast_precipitation_stays_with_the_slot(tmp_path: Path) -> None:
+    """How much snow fell is known later only from here: the weather entity's history has no amounts."""
+    store = ShadowStore(tmp_path)
+    try:
+        store.store_planned(START, PLANNED | {"precipitation": 0.6})
+        [row] = store.rows(START)
+    finally:
+        store.close()
+
+    assert row["weather_precipitation"] == 0.6
+
+
 async def test_a_plan_knows_what_was_before(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """What the consumers took since a moment, and until when the plan before promised to charge the cars."""
     told: list[dict[str, Any]] = []

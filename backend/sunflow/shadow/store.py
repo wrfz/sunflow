@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS slots (
 """
 # Databases from before the schema version (user_version 0) get these columns
 ADDED_COLUMNS = {"forecast_pv_w": "REAL", "weather_cloud": "REAL", "actual_loadpoint_w": "REAL", "weather_temp": "REAL", "plane_forecasts": "TEXT", "actual_strings": "TEXT"}
-SCHEMA_VERSION = 19
+SCHEMA_VERSION = 20
 # Heat pump development releases reached this version with the heat pump steps as 9 and 10
 BRANCH_HEAT_PUMP_VERSION = 11
 # SQL from version n to n + 1; steps only ever get added
@@ -123,6 +123,8 @@ SCHEMA_STEPS: dict[int, list[str | Callable[[sqlite3.Connection], None]]] = {
     17: ["ALTER TABLE slots ADD COLUMN actual_persons REAL"],
     # 1 where the PV sat at a limit (Sunflow's or the fixed feed-in limit): less than the sun gave
     18: ["ALTER TABLE slots ADD COLUMN pv_cut INTEGER"],
+    # Forecast precipitation of the slot's hour (mm), for how much snow lies on the modules
+    19: ["ALTER TABLE slots ADD COLUMN weather_precipitation REAL"],
 }
 # Per table whether an import takes it over; a table missing here is taken over too.
 # Only what can be thrown away may be left out.
@@ -496,8 +498,8 @@ class ShadowStore:
                 """
                 INSERT INTO slots (start, planned_action, planned_power_w, planned_soc_wh,
                                    planned_pv_w, planned_load_w, planned_price, forecast_pv_w, weather_cloud,
-                                   weather_temp, plane_forecasts, planned_batteries, unused_plane_forecasts)
-                VALUES (:start, :action, :power, :soc, :pv, :load, :price, :forecast_pv, :cloud, :temp, :planes, :batteries,
+                                   weather_temp, weather_precipitation, plane_forecasts, planned_batteries, unused_plane_forecasts)
+                VALUES (:start, :action, :power, :soc, :pv, :load, :price, :forecast_pv, :cloud, :temp, :precipitation, :planes, :batteries,
                         :unused_planes)
                 ON CONFLICT(start) DO UPDATE SET
                     planned_batteries = excluded.planned_batteries,
@@ -505,6 +507,7 @@ class ShadowStore:
                     forecast_pv_w = excluded.forecast_pv_w,
                     weather_cloud = excluded.weather_cloud,
                     weather_temp = excluded.weather_temp,
+                    weather_precipitation = excluded.weather_precipitation,
                     plane_forecasts = excluded.plane_forecasts,
                     planned_action = excluded.planned_action,
                     planned_power_w = excluded.planned_power_w,
@@ -514,7 +517,7 @@ class ShadowStore:
                     planned_price = excluded.planned_price
                 """,
                 {
-                    "start": start.isoformat(), "forecast_pv": None, "cloud": None, "temp": None, "planes": None,
+                    "start": start.isoformat(), "forecast_pv": None, "cloud": None, "temp": None, "precipitation": None, "planes": None,
                     "batteries": None, "unused_planes": None, **planned,
                 },
             )
