@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.86.2
+
+### New
+
+Delete the records, the settings or everything under Settings → Summary, after typing a sentence. Before the settings are deleted, control is switched off and all devices are handed back.
+
+E3/DC home power stations can be connected directly over Modbus TCP, without an integration: PV per string, further inverters, battery and grid (measuring only, not yet tried on a device).
+A device connected directly that cannot be read when it is added now says why, for example when the E3/DC is set to the wrong Modbus protocol.
+
+### Fixed
+
+The setup no longer gets stuck on a device: a missing battery capacity or tank volume can be entered later (the summary names it), a device with missing values can be left out, and loadpoints disabled in evcc are shown as "nothing to do" instead of as unknown.
+
+In the first setup, "Next" no longer skips devices after a heating rod was taken over.
+
 ## 0.86.1
 
 ### New
