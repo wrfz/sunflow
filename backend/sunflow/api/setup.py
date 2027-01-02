@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from sunflow.analysis.summary import (
     SetupSummary,
     build_summary,
+    lacking_parameters,
     values_not_found,
     with_newer_profile,
 )
@@ -54,8 +55,11 @@ async def _missing_values(request: Request, config: SunflowConfig) -> dict[str, 
 
 async def _build(request: Request, config: SunflowConfig) -> SetupSummary:
     missing_values = await _missing_values(request, config)
+    snapshot = await _snapshot_if_connected(request)
     return build_summary(
-        config, _library(request).profiles, missing_values=missing_values, link_status=link_status(request),
+        config, _library(request).profiles, missing_values=missing_values,
+        lacking=lacking_parameters(config, _library(request).profiles, snapshot) if snapshot is not None else None,
+        link_status=link_status(request),
         heat_pump_notes=heat_pump_notes(request, config),
         backup_error=getattr(getattr(getattr(request.app.state, "runner", None), "shadow", None), "backup_error", None),
     )

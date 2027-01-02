@@ -57,7 +57,8 @@ consumers, planning, display) are not part of the first setup: the summary links
 completed every area is reached directly from the sidebar of the settings. The sections below follow
 the order of that sidebar.
 
-Only "no device" blocks the setup. Missing electricity price, PV forecast or feed-in tariff
+Only "no device" blocks the setup. If a detail of a device is missing (capacity of the battery, volume
+of the hot water tank), the summary names it, and Sunflow plans the device once it is entered. Missing electricity price, PV forecast or feed-in tariff
 produce warnings, and Sunflow falls back to substitutes (fixed price, self-consumption only).
 
 ### 1. Integrations
@@ -88,7 +89,9 @@ You will also find here:
 
 In the first setup it goes device by device: first you choose which of the found devices Sunflow
 should know ("Choice"), then you check each one on a page of its own ("Device 2 of 4") and take it over
-with **Take over and continue**; **Skip** leaves it out. Finally, under **Anything missing?**, you add
+with **Take over and continue**; **Skip** leaves it out. If a device cannot be taken over because
+values are missing, **Go on without this device** continues. Loadpoints disabled in evcc are listed under
+"Nothing to do": Sunflow finds them once you enable them in evcc. Finally, under **Anything missing?**, you add
 meters and consumers by hand if needed. If you stop halfway, it goes on at the next open device. Later
 **Devices** has an **Overview** with one line per device, a page per device and **Newly found** for
 devices not taken over yet; from twelve devices on the submenu groups them by category.

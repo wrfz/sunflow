@@ -6,8 +6,9 @@ from typing import Any, Literal
 from sunflow.config.models import SunflowConfig
 from sunflow.devices.discovery import Snapshot
 from sunflow.devices.resolver import preview
+from sunflow.devices.site import device_parameters
 from sunflow.heat_pump.link import links_heat_pump
-from sunflow.i18n import t
+from sunflow.i18n import N_, t
 
 # Wizard step indices the UI links to
 # Settings areas the UI opens for an issue
@@ -19,6 +20,12 @@ STEP_SOURCES = "sources"
 
 # Defaults that come from register ranges, not from the device data sheet
 DEFAULTS_TO_CONFIRM = ("max_charge", "max_discharge")
+
+# What planning leaves out until a parameter is entered (site.NEEDED_PARAMETERS)
+LACKING = {
+    "capacity_wh": N_("{name}: Die Kapazität fehlt in den Kenndaten. Bis dahin plant Sunflow diesen Speicher nicht ein."),
+    "tank_l": N_("{name}: Das Speichervolumen fehlt in den Kenndaten. Bis dahin plant Sunflow hier kein Warmwasser ein."),
+}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -55,6 +62,15 @@ def with_newer_profile(config: SunflowConfig, profiles: dict[str, dict[str, Any]
     ]
 
 
+def lacking_parameters(config: SunflowConfig, profiles: dict[str, dict[str, Any]], snapshot: Snapshot) -> dict[str, list[str]]:
+    """Parameters planning needs and neither the user nor the device gives, by device."""
+    found = {
+        d.id: [p["name"] for p in device_parameters(profiles[d.profile], d, snapshot, config.battery_modules.get(d.id)) if p["lacking"]]
+        for d in config.devices if d.profile in profiles and d.ha_device_id
+    }
+    return {device_id: names for device_id, names in found.items() if names}
+
+
 def values_not_found(config: SunflowConfig, profiles: dict[str, dict[str, Any]], snapshot: Snapshot) -> dict[str, list[str]]:
     """What the current profile needs and Home Assistant does not have, by device added with another version of it."""
     missing = {}
@@ -74,12 +90,14 @@ def build_summary(
     heat_pump_notes: list[str] | None = None,
     backup_error: str | None = None,
     missing_values: dict[str, list[str]] | None = None,
+    lacking: dict[str, list[str]] | None = None,
 ) -> SetupSummary:
     """Collect configured items and open issues.
 
     link_status: whether heat pumps are found, reachable and compatible, by device id
     (HeatPumpLinks.status); heat_pump_notes: heat pumps whose set value someone else writes
-    (design/heat_pump.md, 12); missing_values: see values_not_found.
+    (design/heat_pump.md, 12); missing_values: see values_not_found;
+    lacking: see lacking_parameters.
     """
     summary = SetupSummary(
         tariff=config.tariff.import_entity_id,
@@ -112,6 +130,10 @@ def build_summary(
                     ),
                 )
             )
+        summary.issues.extend(
+            Issue(level="warning", step=STEP_PARAMETERS, message=t(LACKING[name], name=device.name))
+            for name in (lacking or {}).get(device.id, [])
+        )
         if (link := (link_status or {}).get(device.id)) is not None:
             summary.issues.extend(_link_issues(device.name, link))
         summary.devices.append(
