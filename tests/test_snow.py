@@ -9,13 +9,16 @@ from sunflow.planning.optimizer import SlotInput
 from sunflow.planning.plan import with_snow
 from sunflow.planning.pv_sun import current_level
 from sunflow.planning.snow import (
+    LEAST_SURE,
     SNOW_SHARE,
     Hour,
+    Snow,
     conditions_by_hour,
     follow,
     forecast_hours,
     frost_days,
     recorded_hours,
+    share_ahead,
 )
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -69,10 +72,29 @@ ALL = set(PLANES)
                 {"condition": "snowy", "temperature": 0.0, "precipitation": 1.0},
                 {"condition": "cloudy", "temperature": 3.5},
                 {"condition": "cloudy", "temperature": 4.0},
-                {"condition": "cloudy", "temperature": 4.0},
             ],
-            [ALL, ALL, ALL, set()],
-            id="thaw-after-three-mild-hours",
+            [ALL, ALL, set()],
+            id="a-little-snow-melts-in-two-mild-hours",
+        ),
+        pytest.param(
+            [{"condition": "snowy", "temperature": 0.0, "precipitation": 10.0}, *[{"condition": "cloudy", "temperature": 4.0}] * 3],
+            [ALL] * 4,
+            id="much-snow-outlasts-mild-hours",
+        ),
+        pytest.param(
+            [{"condition": "snowy", "temperature": -1.0, "precipitation": 0.7}, *[{"condition": "sunny", "temperature": -1.0, "sun": 1.0}] * 2],
+            [ALL, ALL, set()],
+            id="the-sun-melts-a-thin-cover-in-light-frost",
+        ),
+        pytest.param(
+            [{"condition": "snowy", "temperature": -1.0, "precipitation": 5.0}, *[{"condition": "sunny", "temperature": -1.0, "sun": 1.0}] * 2],
+            [ALL] * 3,
+            id="the-sun-does-not-get-through-much-snow",
+        ),
+        pytest.param(
+            [{"condition": "snowy", "temperature": -6.0, "precipitation": 0.7}, *[{"condition": "sunny", "temperature": -6.0, "sun": 1.0}] * 2],
+            [ALL] * 3,
+            id="the-sun-melts-nothing-in-hard-frost",
         ),
         pytest.param(
             [
@@ -120,6 +142,39 @@ def test_a_plane_delivering_again_is_clear() -> None:
     )
 
     assert _covered(hours) == [ALL, {"roof"}, {"roof"}]
+
+
+def test_a_plane_delivering_nothing_stays_covered() -> None:
+    """Reckoned it has melted, but the plane measurably still delivers next to nothing."""
+    hours = _hours(
+        {"condition": "snowy", "temperature": 0.0, "precipitation": 0.6},
+        *[{"condition": "cloudy", "temperature": 2.5, "measured": {"roof": (20.0, 400.0), "west": (120.0, 300.0)}}] * 3,
+    )
+
+    assert _covered(hours) == [ALL, {"roof"}, {"roof"}, {"roof"}]
+
+
+# A site's hourly forecast from 2027-01-03 00:00 UTC on: 0.9 mm of snow in the morning, then just above 0 °C,
+# a clear night with frost and a sunny day
+THIN_SNOW = [
+    1.4, 1.2, 1.4, 1.5, 1.0, 1.0, 0.6, 0.4, 0.7, 1.2, 1.9, 2.6, 2.9, 3.1, 2.9, 0.6, 0.7, 1.3, 1.5, 1.1, 0.9, 0.6,
+    0.4, 0.2, -0.1, -0.2, -0.4, -0.6, -0.8, -1.1, -1.2, -1.4, -1.4, -1.1, -0.2, 0.8, 1.7, 2.3,
+]
+
+
+@pytest.mark.parametrize("warmer", [pytest.param(d, id=f"{d:+}K") for d in (-0.4, -0.1, 0.0, 0.1)])
+def test_thin_snow_is_gone_the_same_day(warmer: float) -> None:
+    """A tenth of a degree decides about an hour, not about days."""
+    amounts = {7: 0.6, 8: 0.3}
+    hours = [
+        Hour(start=START + i * H, condition="snowy" if i in amounts else "cloudy", temperature=value + warmer, precipitation=amounts.get(i, 0.0))
+        for i, value in enumerate(THIN_SNOW)
+    ]
+
+    covered = [i for i, planes in enumerate(_covered(hours)) if planes]
+
+    assert covered[0] == 7
+    assert 9 <= covered[-1] <= 13
 
 
 def test_as_on_a_site_on_dec_9() -> None:
@@ -173,13 +228,35 @@ def test_recorded_hours_per_plane() -> None:
     assert hours == [Hour(start=START, condition="snowy", temperature=-1.0, measured={"roof": (10.0, 400.0), "west": (4.0, 200.0)})]
 
 
+@pytest.mark.parametrize(
+    ("condition", "forecast", "expected"),
+    [
+        pytest.param("snowy", 3.0, 3.0, id="amount-as-forecast"),
+        pytest.param("snowy", 0.0, None, id="snow-the-forecast-did-not-have"),
+        pytest.param("cloudy", 0.0, 0.0, id="dry"),
+    ],
+)
+def test_recorded_amount_and_sun(condition: str, forecast: float, expected: float | None) -> None:
+    """The forecast's amount stays with the slot; the sun from the raw PV forecast and the clouds."""
+    rows = [
+        {"start": START.isoformat(), "weather_precipitation": forecast, "forecast_pv_w": 1000.0, "weather_cloud": 20.0},
+        {"start": (START + H).isoformat(), "forecast_pv_w": 2000.0, "weather_cloud": None},
+    ]
+
+    first, second = recorded_hours(rows, {}, {START: condition})
+
+    assert (first.precipitation, first.sun, second.sun) == (expected, pytest.approx(0.4), 0.0)
+
+
 def test_forecast_hours_take_the_first_slot_of_each_hour() -> None:
     """The plan's slots and their weather become hours; a missing amount stays unknown."""
     starts = [START + m * timedelta(minutes=15) for m in range(6)]
     weather = {"condition": ["snowy"] * 6, "temperature": [-1.0] * 6, "precipitation": [0.4, 0.4, 0.4, 0.4, None, None]}
 
-    assert forecast_hours(starts, weather) == [
-        Hour(start=START, condition="snowy", temperature=-1.0, precipitation=0.4),
+    weather["cloud_coverage"] = [50.0] * 4 + [0.0] * 2
+
+    assert forecast_hours(starts, weather, [500.0] * 4 + [0.0, 1000.0]) == [
+        Hour(start=START, condition="snowy", temperature=-1.0, precipitation=0.4, sun=0.25),
         Hour(start=START + H, condition="snowy", temperature=-1.0, precipitation=None),
     ]
 
@@ -204,6 +281,21 @@ def test_covered_planes_plan_with_little_pv() -> None:
     assert slots[0].pv_low_w == pytest.approx(500.0 * factor)
     assert band == [(pytest.approx(500.0 * factor), pytest.approx(1500.0 * factor))]
     assert expected == {"roof": [pytest.approx(600.0 * SNOW_SHARE)], "west": [400.0]}
+
+
+def test_snow_far_ahead_counts_less() -> None:
+    """Today the covered plane delivers next to nothing; days ahead only the pessimistic case says so."""
+    late = timedelta(days=4)
+    snow = Snow(covered={START: frozenset(["roof"]), START + late: frozenset(["roof"])}, cause={})
+    inputs = [SlotInput(start=at, pv_w=1000.0, pv_low_w=500.0, load_w=300.0, price=0.3, feed_in=0.08) for at in (START, START + late)]
+
+    slots, band = with_snow(inputs, [(500.0, 1500.0)] * 2, {"roof": [1000.0, 1000.0]}, snow)
+
+    share = 1.0 - (1.0 - SNOW_SHARE) * LEAST_SURE
+    assert [s.pv_w for s in slots] == [pytest.approx(1000.0 * SNOW_SHARE), pytest.approx(1000.0 * share)]
+    assert [s.pv_low_w for s in slots] == [pytest.approx(500.0 * SNOW_SHARE)] * 2
+    assert band[1] == (pytest.approx(500.0 * SNOW_SHARE), pytest.approx(1500.0 * share))
+    assert share_ahead(timedelta(hours=24)) < share_ahead(timedelta(hours=48)) < share_ahead(timedelta(hours=96)) == share_ahead(timedelta(hours=200))
 
 
 def test_frost_days_while_the_sun_is_up() -> None:

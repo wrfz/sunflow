@@ -143,8 +143,9 @@ HOUSE_DEFAULT_DAYS = 28
 # problem. The pause doubles with each failure up to the maximum
 REPLAN_RETRY = timedelta(minutes=5)
 REPLAN_RETRY_MAX = timedelta(minutes=30)
-# Snow on the modules: followed over this many past hours; the weather's recorded states refreshed this often
-SNOW_PAST = timedelta(hours=36)
+# Snow on the modules: followed over this much of the past, as a deep cover stays for days; the weather's
+# recorded states refreshed this often
+SNOW_PAST = timedelta(days=7)
 SNOW_CONDITIONS_TTL = timedelta(minutes=15)
 # Recorded days looked at for frost (the planes' state uses the last three)
 FROST_DAYS_BACK = timedelta(days=4)
@@ -1599,6 +1600,7 @@ class ShadowRunner:
             "forecast_pv": result.raw_pv[0] if result.raw_pv else None,
             "cloud": result.clouds[0] if result.clouds else None,
             "temp": result.temperatures[0] if result.temperatures else None,
+            "precipitation": result.precipitation[0] if result.precipitation else None,
             "planes": json.dumps(result.plane_forecasts_now),
             "unused_planes": json.dumps({key: values[0] for key, values in result.unused_pv.items() if values}),
             "batteries": json.dumps(

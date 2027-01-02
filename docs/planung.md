@@ -251,17 +251,22 @@ oder günstigem Strom heizt Sunflow vor, bei teurem lässt es das Haus etwas aus
   Solange die PV an einer Grenze steht (von Sunflow abgeregelt oder an der festen Einspeisegrenze), sagt
   ihre Leistung nichts über die Sonne: Sunflow plant dann mit der Prognose weiter und lernt aus diesen
   Viertelstunden nichts. Liefert sie weniger als die Grenze, zählt die Messung wieder.
-- **Schnee auf den Modulen**: Schnee ist keine Verschmutzung: Er kommt mit einem Schneefall und ist
-  nach Stunden wieder weg. Sunflow verfolgt ihn je Fläche Stunde für Stunde, rückblickend
-  (36 Stunden) und über die Wetterprognose voraus:
+- **Schnee auf den Modulen**: Schnee ist keine Verschmutzung: Er kommt mit einem Schneefall und
+  geht, sobald er getaut ist. Sunflow verfolgt je Fläche Stunde für Stunde, wie viel Schnee liegt (in mm
+  Wasser, 1 mm ist etwa 1 cm Schnee), rückblickend (7 Tage) und über die Wetterprognose voraus:
   - **Er fällt**, wenn die Wetter-Entität bei Frost (bis 1 °C) Schnee meldet: im Verlauf ab zwei
     Stunden „snowy“, in der Prognose ab 0,5 mm Niederschlag. Oder gemessen: Mindestens zwei
     Flächen mit genug Prognose (ab 80 W) liefern zwei Stunden lang bei Frost weniger als 10 % davon.
-  - **Er geht** für alle Flächen bei Tauwetter (drei Stunden ab 3 °C oder zwei Stunden Regen über
-    1 °C) und für eine Fläche, sobald sie wieder mindestens 20 % ihrer Prognose liefert (an grauen
-    Wintertagen ohne Schnee sind es 20 bis 40 %).
+  - **Er taut** mit jeder Stunde über 0 °C, je wärmer, desto mehr (0,15 mm je Grad), bei Regen über 1 °C
+    zusätzlich 0,5 mm je Stunde. Eine dünne Decke (bis 2 mm) taut auch in der Sonne, bis −3 °C. Wenig Schnee
+    ist so nach Stunden weg, viel Schnee bleibt Tage liegen. Die Tauwerte sind Schätzwerte.
+  - **Die Messung geht vor:** Eine Fläche ist frei, sobald sie wieder mindestens 20 % ihrer Prognose
+    liefert (an grauen Wintertagen ohne Schnee sind es 20 bis 40 %). Liefert sie unter 3 °C weniger, liegt noch
+    Schnee, auch wenn er rechnerisch getaut wäre.
 
-  Solange eine Fläche bedeckt ist, plant Sunflow mit 5 % ihrer PV, bis zum erwarteten Tauwetter.
+  Solange eine Fläche bedeckt ist, plant Sunflow mit 5 % ihrer PV. Je weiter voraus, desto unsicherer ist,
+  ob der Schnee noch liegt: Ab 24 Stunden steigt der Anteil nach und nach, auf gut 50 % nach 4 Tagen. Nur die
+  vorsichtige Prognose rechnet durchgehend mit 5 %.
   Die Korrektur des laufenden Tages aus der Messung der letzten Stunden pausiert dann, sonst würde
   der Schnee doppelt zählen. Planung und Analyse zeigen „Schnee auf … seit …“ bzw. „Schneefall
   erwartet ab …“, und das Log von Sunflow vermerkt Beginn und Ende. Tage mit Frost bei Tageslicht
