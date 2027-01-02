@@ -1,11 +1,15 @@
 """Entry point: python -m sunflow."""
 
+from contextlib import suppress
 import logging
+import os
+import sys
 
 import uvicorn
 
 from .api import create_app
 from .log_buffer import LOG_BUFFER
+from .reset import delete
 from .settings import load_settings
 
 LOG_FORMAT = "%(asctime)s %(levelname)s (%(name)s) %(message)s"
@@ -23,10 +27,22 @@ def main() -> None:
     # The UI polls every few seconds; a log line per request only fills the host's journal.
     # No log config of its own: uvicorn's lines go through the root logger with the same format
     # An open browser window must not hold up the shutdown: the devices are handed back only after it
-    uvicorn.run(
-        create_app(settings), host="0.0.0.0", port=settings.port, access_log=False, log_config=None,
+    app = create_app(settings)
+    server = uvicorn.Server(uvicorn.Config(
+        app, host="0.0.0.0", port=settings.port, access_log=False, log_config=None,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S,
-    )
+    ))
+    app.state.stop = lambda: setattr(server, "should_exit", True)
+    with suppress(KeyboardInterrupt):
+        server.run()
+    if (scope := getattr(app.state, "reset", None)) is not None:
+        delete(settings.data_dir, scope)
+        # A new process in place of this one: nothing of what was deleted stays in memory
+        logging.shutdown()
+        os.execv(sys.executable, [sys.executable, "-m", "sunflow"])
+    # As uvicorn.run does: a start that failed is an error of the App
+    if not server.started:
+        sys.exit(3)
 
 
 if __name__ == "__main__":

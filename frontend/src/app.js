@@ -22,6 +22,7 @@ import "./settings/batteries-view.js";
 import "./settings/optimizers-view.js";
 import "./settings/scene-view.js";
 import "./settings/grid-meter-view.js";
+import "./settings/reset-view.js";
 import { forecastChart, priceChart, SERIES_COLORS, UNASSIGNED_COLOR } from "./components/charts.js";
 import {
   CATEGORIES,
@@ -4773,6 +4774,7 @@ class SunflowApp extends LitElement {
             </button>
             ${counts.warning ? html`<span class="small muted">${t("{count} Hinweise kannst du auch später erledigen.", { count: counts.warning })}</span>` : nothing}
           </div>`}
+      ${summary.completed ? html`<sf-reset></sf-reset>` : nothing}
     `;
   }
 

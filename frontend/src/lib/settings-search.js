@@ -71,6 +71,7 @@ const ENTRIES = [
   ["display", "Erklärtexte", "erklärung hilfe help spalte column fragezeichen"],
   ["display", "Farbschema", "farbschema theme dunkel hell dark light nachtmodus farbe"],
   ["display", "Hausbilder in der Live-Ansicht", "haus 3d bild dach dachfläche string wechselrichter verbraucher zuordnung figur carport anbau"],
+  ["summary", "Daten löschen", "löschen zurücksetzen werkseinstellung reset delete alles neu anfangen aufzeichnungen einstellungen"],
 ];
 
 /** Lowercase without accents, ß and punctuation: "Verschleiß-Kosten" → "verschleiss kosten". */
