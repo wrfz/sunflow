@@ -1960,10 +1960,10 @@ class SunflowApp extends LitElement {
     if (!this._haConfigured) {
       return html`<div class="heading">
           <h1>${t("Integrationen")}</h1>
-          <p class="muted">${t("Ohne Home Assistant arbeitet Sunflow mit den Geräten, die du hier direkt anbindest.")}
+          <p class="muted">${t("Ohne Home Assistant arbeitet Sunflow mit den Geräten, die du unter „Geräte“ direkt anbindest.")}
             <button class="link" @click=${() => openCatalog()}>${t("Welche Geräte unterstützt Sunflow?")}</button></p>
         </div>
-        ${this._renderDirectForm()}
+        <div class="actions"><button class="primary" @click=${() => this._goDirect()}>${t("Gerät direkt anbinden …")}</button></div>
         ${this._renderMcp()}`;
     }
     return html`
@@ -1976,7 +1976,8 @@ class SunflowApp extends LitElement {
         ? html`<p class="muted">${t("Keine unterstützte Integration gefunden.")}</p>`
         : this._renderIntegrationCards()}
       ${this._renderUnrecognized()}
-      ${this._renderDirectForm()}
+      <p class="muted">${t("Gerät ohne Integration in Home Assistant?")}
+        <button class="link" @click=${() => this._goDirect()}>${t("Unter „Geräte“ direkt anbinden")}</button></p>
       ${this._renderIntegrationLink()}
       ${this._renderMcp()}
     `;
@@ -2354,10 +2355,10 @@ class SunflowApp extends LitElement {
   _renderDirectForm() {
     const form = this._direct;
     if (form === null) {
-      return html`<section class="device compact">
-        <div class="device-title">${t("Ohne Home-Assistant-Integration")}</div>
+      return html`<section class="device compact" id="direct">
+        <div class="device-title">${t("Gerät direkt anbinden")}</div>
         <p class="small muted help">${t("Geräte ohne passende Integration liest und steuert Sunflow selbst über das Netzwerk: Wechselrichter wie Victron (GX) und E3/DC sowie viele Wallboxen über Modbus TCP, EEBUS-Wallboxen über die App „Sunflow EEBUS“.")}</p>
-        <div class="actions-row"><button class="secondary" @click=${() => this._openDirect()}>${t("Gerät direkt anbinden …")}</button>
+        <div class="actions-row"><button class="secondary" @click=${() => this._openDirect()}>${t("Anbinden …")}</button>
           <button class="link" @click=${() => openCatalog()}>${t("Welche Geräte gehen direkt?")}</button></div>
       </section>`;
     }
@@ -2365,7 +2366,7 @@ class SunflowApp extends LitElement {
     const profiles = this._directProfiles ?? [];
     const chosen = profiles.find((p) => p.profile === form.profile);
     return html`
-      <section class="device">
+      <section class="device" id="direct">
         <div class="device-title">${t("Gerät direkt anbinden")}</div>
         <div class="fields">
           <label class="field">
@@ -2405,6 +2406,14 @@ class SunflowApp extends LitElement {
         </div>
       </section>
     `;
+  }
+
+  /** From the integrations to the form under "Geräte", already open. */
+  async _goDirect() {
+    await this._goTo("devices", this._setupCompleted ? "" : "choose");
+    await this._openDirect();
+    await this.updateComplete;
+    this.renderRoot.querySelector("#direct")?.scrollIntoView({ block: "start" });
   }
 
   async _openDirect() {
@@ -2504,8 +2513,16 @@ class SunflowApp extends LitElement {
         remote: form.remote || null,
       });
       this._configDevices = { ...this._configDevices, [saved.ha_device_id]: saved };
+      const known = new Set((this._integrations ?? []).map((i) => i.entry_id));
+      const before = this._selected;
       await this._loadDiscovery();
+      // Integrations the user left out in the first setup stay out
+      this._selected = new Set((this._integrations ?? [])
+        .filter((i) => this._selected.has(i.entry_id) && (before.has(i.entry_id) || !known.has(i.entry_id) || this._configuredOf(i).length))
+        .map((i) => i.entry_id));
       this._direct = null;
+      // The choice of the first setup lists it; elsewhere its own page shows the live values
+      if (this._deviceItem !== "choose") await this._openDeviceItem(saved.ha_device_id);
       this._error = saved.read_error
         ? t("Das Gerät ist hinzugefügt, ließ sich aber noch nicht vollständig lesen: {error}", { error: saved.read_error })
         : null;
@@ -2708,6 +2725,8 @@ class SunflowApp extends LitElement {
       ${this._renderGridMeters()}
       <h2 class="category">${tc("group", "Verbraucher")}</h2>
       ${this._renderManualDevices()}
+      <h2 class="category">${t("Ohne Home-Assistant-Integration")}</h2>
+      ${this._renderDirectForm()}
       ${this._renderOrphans(this._devices)}
     `;
   }
@@ -2780,6 +2799,8 @@ class SunflowApp extends LitElement {
               ${taken ? html`<span class="chip ok">✓ ${t("übernommen")}</span>` : nothing}
             </label>`;
           })}</div>`
+        : !this._haConfigured
+        ? html`<p class="muted">${t("Noch kein Gerät angebunden.")}</p>`
         : html`<p class="muted">${t("Keine Geräte mit passendem Profil gefunden. Zurück zu den Integrationen, oder unter „Fehlt etwas?“ Zähler und Verbraucher von Hand anlegen.")}</p>`}
       ${this._switchedOff.length
         ? html`<h2 class="category">${t("Nichts zu tun")}</h2>
@@ -2789,6 +2810,8 @@ class SunflowApp extends LitElement {
               <span class="chip neutral">${t("deaktiviert")}</span>
             </div>`)}</div>`
         : nothing}
+      <h2 class="category">${t("Ohne Home-Assistant-Integration")}</h2>
+      ${this._renderDirectForm()}
     `;
   }
 
@@ -2805,6 +2828,8 @@ class SunflowApp extends LitElement {
       ${this._renderGridMeters()}
       <h2 class="category">${tc("group", "Verbraucher")}</h2>
       ${this._renderManualDevices()}
+      <h2 class="category">${t("Ohne Home-Assistant-Integration")}</h2>
+      ${this._renderDirectForm()}
     `;
   }
 

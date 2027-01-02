@@ -77,8 +77,6 @@ with its settings, after a confirmation; nothing changes in Home Assistant. The 
 
 You will also find here:
 
-- **Connect device directly …** for devices without a Home Assistant
-  integration (Modbus TCP).
 - **Sunflow integration in Home Assistant**: which PV forecasts go to the Energy dashboard, plus
   address and key for manual setup. See [Sunflow integration](integration.md).
 - **MCP server for AI assistants**: see [MCP server](mcp.md).
@@ -95,6 +93,9 @@ values are missing, **Go on without this device** continues. Loadpoints disabled
 meters and consumers by hand if needed. If you stop halfway, it goes on at the next open device. Later
 **Devices** has an **Overview** with one line per device, a page per device and **Newly found** for
 devices not taken over yet; from twelve devices on the submenu groups them by category.
+
+A device without an integration in Home Assistant (Modbus TCP, EEBUS) is added with **Connect device directly**: in the
+**Overview**, in the first setup under "Choice" or "Anything missing?". Sunflow reads it once right away.
 
 For every device of the chosen integrations Sunflow suggests a profile and shows live values.
 Check that they match what your system is doing right now, e.g. whether charging is positive and

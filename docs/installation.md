@@ -81,7 +81,6 @@ Home Assistant ändert sich nichts. Das Etikett sagt, was möglich ist:
 
 Außerdem findest du hier:
 
-- **Gerät direkt anbinden …** für Geräte ohne Home-Assistant-Integration (Modbus TCP).
 - **Sunflow-Integration in Home Assistant**: welche PV-Prognosen ins Energie-Dashboard gehen,
   dazu Adresse und Schlüssel zum Einrichten von Hand. Siehe [Sunflow-Integration](integration.md).
 - **MCP-Server für KI-Assistenten**: siehe [MCP-Server](mcp.md).
@@ -99,6 +98,9 @@ unter **Fehlt etwas?** bei Bedarf Zähler und Verbraucher von Hand an. Hörst du
 beim nächsten offenen Gerät weiter. Später stehen unter **Geräte** eine **Übersicht** mit einer Zeile je
 Gerät, je Gerät eine eigene Seite und **Neu gefunden** für Geräte, die noch nicht übernommen sind; ab
 zwölf Geräten gruppiert das Untermenü sie nach Kategorie.
+
+Ein Gerät ohne Integration in Home Assistant (Modbus TCP, EEBUS) fügst du mit **Gerät direkt anbinden** hinzu: in der
+**Übersicht**, bei der ersten Einrichtung unter „Auswahl“ oder „Fehlt etwas?“. Sunflow liest es sofort einmal.
 
 Für jedes Gerät der gewählten Integrationen schlägt Sunflow ein Profil vor und zeigt die Live-Werte.
 Prüfe, ob sie zu dem passen, was deine Anlage gerade tut, etwa ob Laden positiv und Entladen
