@@ -5,6 +5,7 @@ from sunflow.analysis.summary import (
     STEP_DEVICES,
     STEP_SOURCES,
     build_summary,
+    lacking_parameters,
     values_not_found,
 )
 from sunflow.config.models import (
@@ -142,3 +143,28 @@ def test_newer_profile_only_warns_about_missing_values(
 
     assert found == missing
     assert [m.startswith("Huawei: ") and "daily_yield" in m for m in warnings] == [True] * len(missing)
+
+
+@pytest.mark.parametrize(
+    ("profile", "kind", "parameters", "expected"),
+    [
+        pytest.param("evcc_intg/loadpoint", "heater", {}, ["Warmwasserboiler: Das Speichervolumen fehlt"], id="tank-volume-missing"),
+        pytest.param("evcc_intg/loadpoint", "heater", {"tank_l": 300}, [], id="tank-volume-entered"),
+        pytest.param("evcc_intg/loadpoint", "vehicle", {}, [], id="wallbox-has-no-tank"),
+        pytest.param("fronius/gen24", None, {}, ["Warmwasserboiler: Die Kapazität fehlt"], id="battery-capacity-missing"),
+    ],
+)
+def test_missing_facts_never_block(
+    library: ProfileLibrary, profile: str, kind: str | None, parameters: dict[str, float], expected: list[str]
+) -> None:
+    """What planning needs to know about a device is asked for, but the setup can be completed without it."""
+    device = DeviceConfig(id="d", ha_device_id="h", profile=profile, profile_version=1, name="Warmwasserboiler", kind=kind, parameters=parameters)
+    config = SunflowConfig(devices=[device])
+    empty = Snapshot(entries=[], devices=[], entities=[], states={}, energy_prefs=None)
+
+    summary = build_summary(config, library.profiles, lacking=lacking_parameters(config, library.profiles, empty))
+
+    assert summary.can_complete
+    lacking = [i for i in summary.issues if "fehlt in den Kenndaten" in i.message]
+    assert [i.message.split(" in den")[0] for i in lacking] == expected
+    assert {i.level for i in lacking} <= {"warning"}

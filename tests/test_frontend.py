@@ -444,7 +444,7 @@ def test_pv_strings() -> None:
     # Without string values the whole PV input is one string, only when asked for
     inverter = {"pv_power": role(2500.0)}
     assert pv_strings(inverter) == []
-    assert pv_strings(inverter, whole=True) == [{"index": 1, "name": "String 1", "power_w": 2500.0, "display": kw, "whole": True}]
+    assert pv_strings(inverter, whole=True) == [{"index": 1, "name": "Gesamte PV", "power_w": 2500.0, "display": kw, "whole": True}]
     assert pv_strings(sofar, whole=True) == pv_strings(sofar)
 
 
@@ -792,6 +792,8 @@ def test_add_direct_device(tmp_path: Path) -> None:
     device = response.json()
     assert device["ha_device_id"] == f"direct_{device['id']}"
     assert device["name"] == "GX (ESS)"
+    # Nobody answers there: said right away, not only in the log
+    assert "battery_soc" in device["read_error"]
     assert device["connection"] == {"host": "127.0.0.1", "port": 1, "unit_id": None, "remote": None}
     status = client.get("/api/v1/direct/status").json()
     assert "battery_soc" in status[device["id"]]["error"]

@@ -572,3 +572,32 @@ def test_huawei_taken_over_without_battery_is_told_when_one_was_added(library: P
 
     assert change is not None
     assert change["battery"] == "added"
+
+
+@pytest.mark.parametrize(
+    ("keys", "state", "switched_off", "profile", "reported"),
+    [
+        pytest.param([], "on", "evcc", None, False, id="disabled-from-the-start"),
+        pytest.param(["charge_power", "mode"], "on", "evcc", "evcc_intg/loadpoint", False, id="disabled-later-entities-left-over"),
+        pytest.param(["charge_power", "mode"], "off", None, "evcc_intg/loadpoint", False, id="enabled"),
+        pytest.param([], "off", None, None, True, id="enabled-but-unknown"),
+    ],
+)
+def test_loadpoint_disabled_in_evcc(
+    library: ProfileLibrary, keys: list[str], state: str, switched_off: str | None, profile: str | None, reported: bool
+) -> None:
+    """A loadpoint disabled in evcc is named as such, not as a device Sunflow does not know."""
+    flag = "binary_sensor.evcc_garage_disabled_in_config"
+    found = discover(
+        Snapshot(
+            entries=[{"entry_id": "e", "domain": "evcc_intg", "title": "evcc", "state": "loaded"}],
+            devices=[{"id": "lp", "config_entries": ["e"], "name": "Garage", "model": "Ladepunkt Garage [evcc]"}],
+            entities=[_entity(flag, "evcc_garage_disabled_in_config", "lp", "e"), *(_entity(f"sensor.evcc_garage_{k}", f"evcc_garage_{k}", "lp", "e") for k in keys)],
+            states={flag: {"entity_id": flag, "state": state, "attributes": {}}},
+            energy_prefs=None,
+        ),
+        library,
+    )
+
+    device = found[0].devices[0]
+    assert (device.switched_off, device.profile, device.mismatch is not None) == (switched_off, profile, reported)

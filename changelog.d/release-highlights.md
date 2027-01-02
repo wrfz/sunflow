@@ -1,0 +1,6 @@
+- **The coming day at a glance:** the planning overview draws the next 24 hours as one picture: sun, electricity price, household, battery, every controllable consumer and the grid, with up to four notes on what matters.
+- **PV string by string:** Fronius GEN24, Kostal Plenticore, GoodWe and SolarEdge Synergy without battery are measured per string, and larger Huawei, Growatt, SolaX and Deye models show all their strings. Each string can be assigned to its PV array. On a Fronius, optimizers assigned to "String 1" need their string chosen again.
+- **Fronius:** inverters without a battery (GEN24, Symo, Primo) are recognized, and the house load has the right sign.
+- **E3/DC without an integration:** home power stations can be connected directly over Modbus TCP. Measuring only, and not yet tried on a device.
+- **First setup:** it no longer gets stuck on a device. A missing battery capacity or tank volume can follow later, a device with missing values can be left out, loadpoints disabled in evcc are shown as such, and "Next" no longer skips devices.
+- **Delete data:** records, settings or everything can be deleted under Settings → Summary, after typing a sentence. Before the settings go, control is switched off and all devices are handed back.

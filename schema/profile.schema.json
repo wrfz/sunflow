@@ -39,6 +39,17 @@
       }
     },
     "match": {"$ref": "#/$defs/match"},
+    "switched_off": {
+      "description": "The device is switched off where it is configured: the entity with this key has this state. Sunflow then neither offers it nor reports it as unknown; by names the program for the UI.",
+      "type": "object",
+      "required": ["key", "state", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"type": "string"},
+        "state": {"type": "string"},
+        "by": {"type": "string", "minLength": 1}
+      }
+    },
     "recommends": {
       "description": "Another profile that serves the same device better, shown when setting the device up and on its page in the settings.",
       "type": "object",
@@ -62,6 +73,21 @@
         "port": {"description": "Default port (502 for Modbus TCP, 80 for HTTP).", "type": "integer", "minimum": 1, "maximum": 65535},
         "unit_id": {"description": "Default Modbus unit id.", "type": "integer", "minimum": 0, "maximum": 255},
         "word_order": {"description": "Order of the 16-bit words of 32-bit values.", "enum": ["big", "little"], "default": "big"},
+        "request_gap_ms": {"description": "Least time from one request to the next, for devices that answer only so many per second (Modbus).", "type": "integer", "minimum": 0, "maximum": 1000},
+        "identify": {
+          "description": "Register read first: without this value it is another device or protocol, nothing else is read and the hint is shown (Modbus).",
+          "type": "object",
+          "required": ["address", "encoding", "value", "hint", "hint_en"],
+          "additionalProperties": false,
+          "properties": {
+            "address": {"type": "integer", "minimum": 0, "maximum": 65535},
+            "type": {"enum": ["holding", "input"]},
+            "encoding": {"$ref": "#/$defs/encoding"},
+            "value": {"type": "number"},
+            "hint": {"type": "string", "minLength": 1},
+            "hint_en": {"type": "string", "minLength": 1}
+          }
+        },
         "poll": {"$ref": "#/$defs/duration"},
         "keepalive": {
           "description": "While Sunflow controls the device (until it hands it back): written every interval, so the device does not fall back to its safe mode. steps: fixed writes (a heartbeat register); rewrite: addresses whose last written value is written again (a setpoint valid only for a while).",
@@ -498,6 +524,10 @@
         "unit": {"type": "string"},
         "sign": {"enum": ["charge_positive", "discharge_positive", "import_positive", "export_positive"]},
         "optional": {"type": "boolean", "default": false},
+        "beside": {
+          "description": "Key of an entity the device has once (e.g. the inverter's AC power): the role takes only the entity whose unique id starts the same, and stays empty when several entities carry that key (several inverters).",
+          "type": "string"
+        },
         "minus": {
           "description": "Another role of the profile subtracted from this one, for values measured by two sensors (e.g. grid_power as import minus grid_export_power).",
           "type": "string"
@@ -587,7 +617,8 @@
         "json": {"description": "Dotted path into the response; list items by index.", "type": "string"},
         "scale": {"type": "number"},
         "unit": {"type": "string"},
-        "device_class": {"type": "string"}
+        "device_class": {"type": "string"},
+        "optional": {"description": "Missing on some models or firmware: refused or always 0 there. Becomes an entity with its first value other than 0, and is no error until then.", "type": "boolean"}
       },
       "oneOf": [
         {"required": ["address", "encoding"]},

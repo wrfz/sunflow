@@ -52,14 +52,16 @@ Laden aus dem Netz.
 | SolarEdge ohne Speicher (alle Modelle, z. B. SE9K) | solaredge_modbus (Core) | `solaredge_modbus/without_battery` | PV, mit Zähler auch Netz und Verbrauch (aus PV und Netz berechnet), Zähler | – | – | – | 🧪 | – |
 | SolarEdge StorEdge / Home Hub | solaredge_modbus (HACS, binsentsu) | `solaredge_modbus/binsentsu_storedge` | PV, Speicher, Netz (mit Zähler), Verbrauch (aus AC-Leistung und Zähler berechnet), Zähler | alle | – | In der Integration Batterie und Zähler einschalten; maximale Lade- und Entladeleistung beim Übernehmen prüfen (die Integration liefert sie nicht); Laden aus dem Netz braucht eine AC-Ladeerlaubnis ≠ „Disabled“ | 🧪 | 🧪 |
 | SolarEdge ohne Speicher (alle Modelle) | solaredge_modbus (HACS, binsentsu) | `solaredge_modbus/binsentsu_without_battery` | PV, mit Zähler auch Netz und Verbrauch (aus PV und Netz berechnet), Zähler | – | – | In der Integration den Zähler einschalten | 🧪 | – |
-| SolarEdge ohne Speicher (alle Modelle) | solaredge_modbus_multi (HACS, WillCodeForCats) | `solaredge_modbus_multi/without_battery` | PV, mit Zähler auch Netz und Verbrauch (aus PV und Netz berechnet), Zähler; mehrere Wechselrichter einzeln | – | – | – | 🧪 | – |
+| SolarEdge ohne Speicher (alle Modelle) | solaredge_modbus_multi (HACS, WillCodeForCats) | `solaredge_modbus_multi/without_battery` | PV, bei Synergy je Einheit, mit Zähler auch Netz und Verbrauch (aus PV und Netz berechnet), Zähler; mehrere Wechselrichter einzeln | – | – | – | 🧪 | – |
 | SolarEdge StorEdge / Home Hub | solaredge_modbus_multi (HACS, WillCodeForCats) | `solaredge_modbus_multi/storedge` | PV, Speicher, Netz (mit Zähler), Verbrauch (aus AC-Leistung und Zähler berechnet), Zähler | alle | – | In der Integration „Batterien erkennen“ und „Storage Control“ aktivieren (der Zähler wird standardmäßig erkannt); Laden aus dem Netz braucht eine AC-Ladeerlaubnis ≠ „Disabled“ | ✅ | ✅ |
-| Fronius Symo/Primo GEN24 Plus | fronius (Core) | `fronius/gen24` | PV, Speicher, Netz, Verbrauch, Zähler | Automatik, Halten, Laden begrenzen, Entladen begrenzen | ja | Modbus TCP mit Speichersteuerung im Wechselrichter freigeben; fürs Abregeln „Max. AC-Leistung“ in den Kenndaten eintragen (Nennleistung) | 🧪 | 🧪 |
-| GoodWe ET/EH/BT | goodwe (Core) | `goodwe/hybrid` | PV, Speicher, Netz, Verbrauch, Zähler | Automatik, Laden, Entladen (nur volle Leistung) | – | – | 🧪 | 🧪 |
+| Fronius Symo/Primo GEN24 Plus | fronius (Core) | `fronius/gen24` | PV, PV je String (bei einem Wechselrichter), Speicher, Netz, Verbrauch, Zähler | Automatik, Halten, Laden begrenzen, Entladen begrenzen | ja | Modbus TCP mit Speichersteuerung im Wechselrichter freigeben; fürs Abregeln „Max. AC-Leistung“ in den Kenndaten eintragen (Nennleistung) | 🧪 | 🧪 |
+| Fronius ohne Speicher (GEN24, Symo, Primo) | fronius (Core) | `fronius/without_battery` | PV, PV je String (bei einem Wechselrichter), mit Zähler auch Netz und Verbrauch, Zähler | – | ja (nur GEN24) | Abregeln: Modbus TCP im Wechselrichter freigeben und „Max. AC-Leistung“ in den Kenndaten eintragen (Nennleistung) | 🧪 | 🧪 (Abregeln) |
+| GoodWe ET/EH/BT | goodwe (Core) | `goodwe/hybrid` | PV, PV je String, Speicher, Netz, Verbrauch, Zähler | Automatik, Laden, Entladen (nur volle Leistung) | – | – | 🧪 | 🧪 |
 | Kostal Plenticore plus / G3 | kostal_plenticore (Core) | `kostal_plenticore/plenticore` | PV je String, Speicher, Netz, Verbrauch | Automatik, Halten | ja | – | 🧪 | 🧪 |
 | Victron ESS (GX mit Multi/Quattro) | direkt, Modbus TCP | `modbus/victron_gx` | PV (MPPT und AC-gekoppelt), Speicher, Netz | Automatik, Halten, Laden (nur volle Leistung) | – | Modbus TCP im GX freigeben | 🧪 | 🧪 |
 | E3/DC Hauskraftwerke, alle Modelle (z. B. S10 E, S10 E Pro, S10 Mini, S10 X, Quattroporte) | e3dc_rscp (HACS, torbennehmer) | `e3dc_rscp/home_power_station` | PV, weitere Wechselrichter, Speicher, Netz, Verbrauch (berechnet), Zähler | – | – | – | 🧪 | – |
 | E3/DC Hauskraftwerke, alle Modelle (z. B. S10 E, S10 E Pro, S10 X, S20 X Pro, E3/DC one) | e3dc (Core, ab Home Assistant 2026.12) | `e3dc/home_power_station` | PV, Speicher, Netz, Verbrauch (berechnet) | – | – | Modbus im Hauskraftwerk einschalten, Protokoll „E3DC“ | 🧪 | – |
+| E3/DC Hauskraftwerke, alle Modelle (z. B. S10 E, S10 E Pro, S10 X, S20 X Pro, E3/DC one) | direkt, Modbus TCP | `modbus/e3dc` | PV, PV je String, weitere Wechselrichter, Speicher, Netz, Verbrauch (berechnet) | – | – | Modbus im Hauskraftwerk einschalten, Protokoll „E3DC“ | 🧪 | – |
 | Indevolt SolidFlex / PowerFlex (Steckerspeicher mit PV-Eingängen) | indevolt (Core) | `indevolt/indevolt` | PV, PV je Eingang, Speicher, AC-Ausgang, Zähler | Automatik, Halten, Entladen begrenzen, Laden, Entladen | – | – | 🧪 | 🧪 |
 | Homevolt | homevolt (Core) | `homevolt/homevolt` | Speicher | Automatik, Halten, Laden, Entladen | – | Local Mode (setzt Sunflow selbst, wird nicht gespeichert) | 🧪 | 🧪 |
 | Marstek Venus E / D / A (Steckerspeicher) | marstek_modbus (HACS, Modbus über RS485-Gateway oder Ethernet) | `marstek_modbus/venus` | Speicher, AC-Leistung, Zähler | Automatik, Halten, Laden, Entladen | – | RS485-Steuerung (setzt Sunflow selbst) | 🧪 | 🧪 |
@@ -86,11 +88,17 @@ Hinweise:
   Speicher am Wechselrichter. Bei mehreren Zählern bitte beim Übernehmen prüfen, ob unter „Netz“ der
   Zähler am Hausanschluss steht, und ihn sonst dort auswählen.
 - **E3/DC:** Sunflow misst das Hauskraftwerk bisher nur; ohne einen Speicher, den Sunflow steuern kann,
-  gibt es keinen Plan. Die Steuerung ist nur über `e3dc_rscp` möglich und folgt, sobald sie an einem Gerät
-  erprobt ist: Wer später steuern möchte, nimmt am besten gleich diese Integration. Einen zweiten
-  Wechselrichter misst nur `e3dc_rscp` mit; bei der Integration von Home Assistant bitte als eigenes Gerät
-  übernehmen. Bitte das Hauskraftwerk nur über eine der beiden Integrationen übernehmen und bei mehreren
-  im Verbund (Farm) entweder den Farm-Controller oder die einzelnen Geräte, nicht beides.
+  gibt es keinen Plan. Die Steuerung folgt, sobald sie an einem Gerät erprobt ist, zuerst voraussichtlich über
+  `e3dc_rscp`. Einen zweiten Wechselrichter messen `e3dc_rscp` und die direkte Anbindung mit; bei der
+  Integration von Home Assistant bitte als eigenes Gerät übernehmen. Bitte das Hauskraftwerk nur über einen
+  dieser drei Wege übernehmen und bei mehreren im Verbund (Farm) entweder den Farm-Controller oder die
+  einzelnen Geräte, nicht beides.
+- **E3/DC direkt anbinden:** Im Hauskraftwerk unter Hauptmenü → Smart-Funktionen → Smart Home → Modbus den
+  Modbus einschalten und als Protokoll „E3DC“ wählen (nicht „SunSpec“); der Port steht dort auch. Dann in
+  Sunflow unter Geräte → Gerät direkt anbinden „E3/DC S10 / S20 / one“ mit der IP-Adresse eintragen. Das
+  Hauskraftwerk antwortet nur Geräten im eigenen Subnetz. Die Speicherkapazität meldet es erst ab
+  Firmware 2026_04, vorher bitte in den Kenndaten eintragen. Im Verbund (Farm) kann die Netzleistung 0
+  bleiben; dann bitte den Zähler am Hausanschluss als eigenes Gerät übernehmen.
 - **Nur volle Leistung:** GoodWe und Victron laden bzw. entladen auf Befehl immer mit voller
   Leistung. Die Planung rechnet noch mit der geplanten Leistung; die Abweichung fängt die
   nächste Neuplanung auf.

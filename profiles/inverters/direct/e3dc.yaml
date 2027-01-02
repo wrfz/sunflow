@@ -1,0 +1,58 @@
+# E3/DC home power stations (S10, S20, E3/DC one …) directly over Modbus TCP, protocol "E3DC" (Simple Mode).
+# Registers from the e3dc-ess-modbus library (Apache-2.0), written after E3/DC's manual 2.80; the manual counts
+# from 1, the addresses here from 0. The main values compared with openWB's E3/DC module and evcc's template.
+# The station answers at most 10 requests a second, and only clients in its own subnet.
+# Measured only: battery control over Modbus (firmware from 2025_40) has to be tried on a device first.
+# No house load role: the station reports its wallboxes apart, so Sunflow calculates the load from
+# PV, grid and battery.
+# No energy counters: Sunflow counts from the powers.
+# Not verified on hardware yet.
+profile: modbus/e3dc
+name: "E3/DC Hauskraftwerk"
+name_en: "E3/DC home power station"
+source: {kind: modbus}
+verified: {measure: simulated, control: none}
+version: 1
+
+connection:
+  type: modbus_tcp
+  port: 502
+  unit_id: 1
+  word_order: little
+  request_gap_ms: 110
+  manufacturer: E3/DC
+  model: S10 / S20 / one
+  identify:
+    address: 40000
+    encoding: uint16
+    value: 58332  # 0xE3DC
+    hint: "Das Gerät antwortet, aber nicht im Protokoll „E3DC“. Stelle es im Hauskraftwerk unter Smart-Funktionen → Smart Home → Modbus um (nicht „SunSpec“)."
+    hint_en: "The device answers, but not in the \"E3DC\" protocol. Change it in the power station under Smart Functions → Smart Home → Modbus (not \"SunSpec\")."
+  points:
+    pv_power: {address: 40067, encoding: int32, unit: W, device_class: power}
+    battery_power: {address: 40069, encoding: int32, unit: W, device_class: power}
+    grid_power: {address: 40073, encoding: int32, unit: W, device_class: power}
+    # Negative at the device while the further inverters produce
+    additional_power: {address: 40075, encoding: int32, scale: -1, unit: W, device_class: power, optional: true}
+    battery_soc: {address: 40082, encoding: uint16, unit: "%", device_class: battery}
+    dc_power_1: {address: 40101, encoding: uint16, unit: W, device_class: power}
+    dc_power_2: {address: 40102, encoding: uint16, unit: W, device_class: power}
+    # Only some models have a third string
+    dc_power_3: {address: 40103, encoding: uint16, unit: W, device_class: power, optional: true}
+    # From firmware 2026_04
+    full_charge_energy: {address: 40207, encoding: int32, unit: Wh, device_class: energy_storage, optional: true}
+
+capabilities: [pv, pv_ext, battery, grid_meter]
+
+roles:
+  battery_soc: {key: battery_soc, unit: "%"}
+  battery_power: {key: battery_power, unit: W, sign: charge_positive}
+  pv_power: {key: pv_power, unit: W}
+  pv1_power: {key: dc_power_1, unit: W, optional: true}
+  pv2_power: {key: dc_power_2, unit: W, optional: true}
+  pv3_power: {key: dc_power_3, unit: W, optional: true}
+  pv_ext_power: {key: additional_power, unit: W, optional: true}
+  grid_power: {key: grid_power, unit: W, sign: import_positive}
+
+parameters:
+  capacity_wh: {unit: Wh, min: 1000, derive: {sum_key: full_charge_energy}}

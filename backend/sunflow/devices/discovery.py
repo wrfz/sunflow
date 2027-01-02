@@ -36,6 +36,8 @@ class DiscoveredDevice:
     # A device only adding values to another one (the UART device next to a heat pump's CAN device): that
     # device's profile
     companion_of: str | None = None
+    # Switched off where it is configured (a loadpoint disabled in evcc): that program's name
+    switched_off: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -346,7 +348,10 @@ def is_peer(sub: list[dict[str, Any]], parent: list[dict[str, Any]]) -> bool:
 
 
 def part_ids(snapshot: Snapshot, device_id: str, by_device: dict[str, list[dict[str, Any]]] | None = None) -> list[str]:
-    """Sub-devices that are parts of a device (battery, meter, modules), without peers of its own kind."""
+    """Sub-devices that are parts of a device (battery, meter, modules), without peers of its own kind.
+
+    Child devices of a part belong to it (Fronius: SolarNet, its inverter, the inverter's MPPTs).
+    """
     if by_device is None:
         ids = {device_id} | {d["id"] for d in snapshot.devices if d.get("via_device_id") == device_id}
         by_device = {}
@@ -354,12 +359,19 @@ def part_ids(snapshot: Snapshot, device_id: str, by_device: dict[str, list[dict[
             if entity.get("device_id") in ids:
                 by_device.setdefault(entity["device_id"], []).append(entity)
     parent = by_device.get(device_id, [])
-    return [
+    parts = [
         d["id"]
         for d in snapshot.devices
         # A child device is a part by definition of Home Assistant
         if d.get("via_device_id") == device_id and (d.get("child") or not is_peer(by_device.get(d["id"], []), parent))
     ]
+    # Grows while it is walked; a device is only added once, also when the registry holds a loop
+    for part in parts:
+        parts += [
+            d["id"] for d in snapshot.devices
+            if d.get("child") and d.get("via_device_id") == part and d["id"] not in parts and d["id"] != device_id
+        ]
+    return parts
 
 
 def entity_has_key(entity: dict[str, Any], key: str) -> bool:
@@ -441,6 +453,21 @@ def match_problems(
         if best is None or score < best[0]:
             best = (score, {"profile": profile["profile"], "name": profile.get("name"), "conditions": conditions, "missing_keys": missing})
     return best[1] if best else None
+
+
+def switched_off_by(
+    library: ProfileLibrary, domain: str, device_entities: list[dict[str, Any]], states: dict[str, dict[str, Any]]
+) -> str | None:
+    """The program a device is switched off in, by the integration's profiles; it may lack what they match on."""
+    return next(
+        (
+            spec["by"]
+            for profile in library.for_integration(domain) if (spec := profile.get("switched_off"))
+            for e in device_entities
+            if entity_has_key(e, spec["key"]) and states.get(e["entity_id"], {}).get("state") == spec["state"]
+        ),
+        None,
+    )
 
 
 # Profile sections whose steps write entities
@@ -596,6 +623,10 @@ def discover(
                     domain not in SHARED_INTEGRATIONS or _carries_required_key(library, domain, all_by_device.get(device["id"], []))
                 ),
             )
+        for device_id, discovered in by_id.items():
+            discovered.switched_off = switched_off_by(library, domain, all_by_device.get(device_id, []), snapshot.states)
+            if discovered.switched_off is not None:
+                discovered.mismatch = None
         from .resolver import device_fits  # noqa: PLC0415 - the resolver imports this module
 
         companions = companion_models(library, domain)

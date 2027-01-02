@@ -9,7 +9,7 @@
   den Wechselrichter, `goecharger_mqtt` für die Wallbox, Solcast oder Forecast.Solar für die
   PV-Prognose und eine Integration für den Strompreis. Welche Sunflow kennt, steht unter
   [Unterstützte Geräte](geraete.md) und [Strompreise](strompreise.md).
-- Einige Geräte ohne Integration (z. B. Victron GX) bindet Sunflow direkt per Modbus TCP an.
+- Einige Geräte ohne Integration (z. B. Victron GX oder E3/DC) bindet Sunflow direkt per Modbus TCP an.
 
 Home Assistant ist nicht zwingend: Als eigener Prozess gestartet, ohne `SUNFLOW_HA_TOKEN` (siehe
 [README](../README.md#development)), arbeitet Sunflow nur mit Geräten, die du direkt anbindest. Meldungen
@@ -58,7 +58,9 @@ Laden, Wärmepumpe, Verbraucher, Planung, Anzeige) gehören nicht zur ersten Ein
 verlinkt sie, und nach dem Abschluss erreichst du jeden Bereich direkt über die Seitenleiste der
 Einstellungen. Die Abschnitte unten folgen der Reihenfolge dieser Seitenleiste.
 
-Nur „kein Gerät“ blockiert die Einrichtung. Fehlen Strompreis, PV-Prognose oder
+Nur „kein Gerät“ blockiert die Einrichtung. Fehlt eine Angabe zu einem Gerät (Kapazität des Speichers,
+Volumen des Warmwasserspeichers), nennt die Übersicht sie, und Sunflow plant das Gerät erst ein, wenn sie
+da ist. Fehlen Strompreis, PV-Prognose oder
 Einspeisevergütung, warnt Sunflow und rechnet mit Ersatzwerten (fester Preis, nur
 Eigenverbrauch).
 
@@ -90,7 +92,9 @@ Außerdem findest du hier:
 
 Bei der ersten Einrichtung geht es Gerät für Gerät: Zuerst wählst du aus, welche der gefundenen
 Geräte Sunflow kennen soll („Auswahl“), dann prüfst du jedes auf einer eigenen Seite („Gerät 2 von 4“)
-und übernimmst es mit **Übernehmen und weiter**; **Überspringen** lässt es weg. Zum Schluss legst du
+und übernimmst es mit **Übernehmen und weiter**; **Überspringen** lässt es weg. Lässt sich ein Gerät nicht
+übernehmen, weil Werte fehlen, geht es mit **Ohne dieses Gerät weiter** weiter. Ladepunkte, die in evcc
+deaktiviert sind, stehen unter „Nichts zu tun“: Sunflow findet sie, sobald du sie in evcc aktivierst. Zum Schluss legst du
 unter **Fehlt etwas?** bei Bedarf Zähler und Verbraucher von Hand an. Hörst du mittendrin auf, geht es
 beim nächsten offenen Gerät weiter. Später stehen unter **Geräte** eine **Übersicht** mit einer Zeile je
 Gerät, je Gerät eine eigene Seite und **Neu gefunden** für Geräte, die noch nicht übernommen sind; ab

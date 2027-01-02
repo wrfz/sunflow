@@ -32,6 +32,10 @@ migriert; das Original bleibt unverändert.
 - Rückgabe: Anzahl je Tabelle; `POST /import` liefert sie als `imported` (dazu weiterhin
   `imported_slots` für die Meldung im UI).
 
+Löschen (`reset.py`, `api/reset.py`): Jede Datei im Datenordner gehört zu den Aufzeichnungen, den Einstellungen oder
+bleibt immer; eine neue Datei muss dort eingetragen werden (ein Test vergleicht die Liste mit dem Code). Gelöscht
+wird erst, wenn die App beendet ist, dann startet sie im selben Container neu.
+
 Grundsatz zur Ablage: Rohmessungen, die HA ohnehin hat, aus HA lesen (History/Statistiken) statt kopieren.
 Was HA nicht oder nicht lange genug hat (Pläne, Entscheidungen, Journal, gefilterte Messwerte mit
 Zuständen), in `shadow.db` als eigene Tabelle – keine weiteren Datenbankdateien. Wichtige Ergebnisse

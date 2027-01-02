@@ -50,14 +50,16 @@ If a device cannot perform an action, Sunflow does not plan it or uses the close
 | SolarEdge without battery (all models, e.g. SE9K) | solaredge_modbus (Core) | `solaredge_modbus/without_battery` | PV, with a meter also grid and consumption (from PV and grid), meters | – | – | – | 🧪 | – |
 | SolarEdge StorEdge / Home Hub | solaredge_modbus (HACS, binsentsu) | `solaredge_modbus/binsentsu_storedge` | PV, battery, grid (with meter), consumption (from AC power and meter), meters | all | – | Switch on battery and meter in the integration; check the maximum charge and discharge power on takeover (the integration does not provide them); charging from the grid needs an AC charge policy other than "Disabled" | 🧪 | 🧪 |
 | SolarEdge without battery (all models) | solaredge_modbus (HACS, binsentsu) | `solaredge_modbus/binsentsu_without_battery` | PV, with a meter also grid and consumption (from PV and grid), meters | – | – | Switch on the meter in the integration | 🧪 | – |
-| SolarEdge without battery (all models) | solaredge_modbus_multi (HACS, WillCodeForCats) | `solaredge_modbus_multi/without_battery` | PV, with a meter also grid and consumption (from PV and grid), meters; several inverters one by one | – | – | – | 🧪 | – |
+| SolarEdge without battery (all models) | solaredge_modbus_multi (HACS, WillCodeForCats) | `solaredge_modbus_multi/without_battery` | PV, with Synergy per unit, with a meter also grid and consumption (from PV and grid), meters; several inverters one by one | – | – | – | 🧪 | – |
 | SolarEdge StorEdge / Home Hub | solaredge_modbus_multi (HACS, WillCodeForCats) | `solaredge_modbus_multi/storedge` | PV, battery, grid (with meter), consumption (from AC power and meter), meters | all | – | Enable "Detect batteries" and "Storage Control" in the integration (meters are detected by default); charging from the grid needs an AC charge policy other than "Disabled" | ✅ | ✅ |
-| Fronius Symo/Primo GEN24 Plus | fronius (Core) | `fronius/gen24` | PV, battery, grid, consumption, meters | Auto, Hold, Limit charging, Limit discharging | yes | Enable Modbus TCP with battery control in the inverter; to curtail, enter "Max. AC power" in the parameters (rated power) | 🧪 | 🧪 |
-| GoodWe ET/EH/BT | goodwe (Core) | `goodwe/hybrid` | PV, battery, grid, consumption, meters | Auto, Charge, Discharge (full power only) | – | – | 🧪 | 🧪 |
+| Fronius Symo/Primo GEN24 Plus | fronius (Core) | `fronius/gen24` | PV, PV per string (with one inverter), battery, grid, consumption, meters | Auto, Hold, Limit charging, Limit discharging | yes | Enable Modbus TCP with battery control in the inverter; to curtail, enter "Max. AC power" in the parameters (rated power) | 🧪 | 🧪 |
+| Fronius without battery (GEN24, Symo, Primo) | fronius (Core) | `fronius/without_battery` | PV, PV per string (with one inverter), with a meter also grid and consumption, meters | – | yes (GEN24 only) | To curtail: enable Modbus TCP in the inverter and enter "Max. AC power" in the parameters (rated power) | 🧪 | 🧪 (curtailing) |
+| GoodWe ET/EH/BT | goodwe (Core) | `goodwe/hybrid` | PV, PV per string, battery, grid, consumption, meters | Auto, Charge, Discharge (full power only) | – | – | 🧪 | 🧪 |
 | Kostal Plenticore plus / G3 | kostal_plenticore (Core) | `kostal_plenticore/plenticore` | PV per string, battery, grid, consumption | Auto, Hold | yes | – | 🧪 | 🧪 |
 | Victron ESS (GX with Multi/Quattro) | direct, Modbus TCP | `modbus/victron_gx` | PV (MPPT and AC-coupled), battery, grid | Auto, Hold, Charge (full power only) | – | Enable Modbus TCP in the GX | 🧪 | 🧪 |
 | E3/DC home power stations, all models (e.g. S10 E, S10 E Pro, S10 Mini, S10 X, Quattroporte) | e3dc_rscp (HACS, torbennehmer) | `e3dc_rscp/home_power_station` | PV, further inverters, battery, grid, consumption (calculated), meters | – | – | – | 🧪 | – |
 | E3/DC home power stations, all models (e.g. S10 E, S10 E Pro, S10 X, S20 X Pro, E3/DC one) | e3dc (Core, from Home Assistant 2026.12) | `e3dc/home_power_station` | PV, battery, grid, consumption (calculated) | – | – | Turn on Modbus in the power station, protocol "E3DC" | 🧪 | – |
+| E3/DC home power stations, all models (e.g. S10 E, S10 E Pro, S10 X, S20 X Pro, E3/DC one) | direct, Modbus TCP | `modbus/e3dc` | PV, PV per string, further inverters, battery, grid, consumption (calculated) | – | – | Turn on Modbus in the power station, protocol "E3DC" | 🧪 | – |
 | Indevolt SolidFlex / PowerFlex (plug-in storage with PV inputs) | indevolt (Core) | `indevolt/indevolt` | PV, PV per input, battery, AC output, meters | Auto, Hold, Limit discharging, Charge, Discharge | – | – | 🧪 | 🧪 |
 | Homevolt | homevolt (Core) | `homevolt/homevolt` | Battery | Auto, Hold, Charge, Discharge | – | Local Mode (Sunflow sets it, not stored) | 🧪 | 🧪 |
 | Marstek Venus E / D / A (plug-in storage) | marstek_modbus (HACS, Modbus via RS485 gateway or Ethernet) | `marstek_modbus/venus` | Battery, AC power, meters | Auto, Hold, Charge, Discharge | – | RS485 control (Sunflow sets it) | 🧪 | 🧪 |
@@ -83,11 +85,16 @@ Notes:
   first battery of an inverter. With several meters, check on takeover that "Grid" shows the meter at the
   house connection, and choose it there otherwise.
 - **E3/DC:** Sunflow only measures the power station so far; without a battery Sunflow can control there is
-  no plan. Control is only possible through `e3dc_rscp` and follows once it has been tried on a device: if
-  you want to control it later, choose this integration right away. Only `e3dc_rscp` also measures a second
-  inverter; with Home Assistant's own integration take it over as a device of its own. Take the power
-  station over through one of the two integrations only, and of several in a farm either the farm controller
-  or the single stations, not both.
+  no plan. Control follows once it has been tried on a device, probably through `e3dc_rscp` first. `e3dc_rscp`
+  and the direct connection also measure a second inverter; with Home Assistant's own integration take it
+  over as a device of its own. Take the power station over in one of these three ways only, and of several
+  in a farm either the farm controller or the single stations, not both.
+- **Connecting E3/DC directly:** In the power station, turn on Modbus under Main menu → Smart Functions →
+  Smart Home → Modbus and choose the protocol "E3DC" (not "SunSpec"); the port is shown there too. Then add
+  "E3/DC S10 / S20 / one" with its IP address in Sunflow under Devices → Connect a device directly. The
+  power station only answers devices in its own subnet. It reports the battery capacity from firmware
+  2026_04 on; before that, enter it in the parameters. In a farm the grid power may stay 0; then take the
+  meter at the house connection over as a device of its own.
 - **Full power only:** GoodWe and Victron always charge or discharge at full power on command.
   Planning still uses the planned power; the next replan absorbs the difference.
 - **Curtailment:** Sunflow only curtails systems released under "Sunflow controls", and only

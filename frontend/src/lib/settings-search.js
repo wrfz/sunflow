@@ -6,7 +6,7 @@ import { t } from "./i18n.js";
  */
 const ENTRIES = [
   ["integrations", "Gefundene Integrationen", "integration hacs solcast sofar huawei goe go-e evcc tibber octopus ha"],
-  ["integrations", "Gerät direkt anbinden", "modbus tcp victron gx direkt ohne integration ip port"],
+  ["integrations", "Gerät direkt anbinden", "modbus tcp victron gx e3dc e3/dc direkt ohne integration ip port"],
   ["integrations", "Sunflow-Integration in Home Assistant", "energie dashboard energy dashboard sunflow_ems sensoren automation schlüssel token"],
   ["integrations", "PV-Prognosen fürs Energie-Dashboard", "prognose energie dashboard forecast flächen"],
   ["integrations", "MCP-Server für KI-Assistenten", "mcp ki ai claude assistent schlüssel key token port"],
@@ -71,6 +71,7 @@ const ENTRIES = [
   ["display", "Erklärtexte", "erklärung hilfe help spalte column fragezeichen"],
   ["display", "Farbschema", "farbschema theme dunkel hell dark light nachtmodus farbe"],
   ["display", "Hausbilder in der Live-Ansicht", "haus 3d bild dach dachfläche string wechselrichter verbraucher zuordnung figur carport anbau"],
+  ["summary", "Daten löschen", "löschen zurücksetzen werkseinstellung reset delete alles neu anfangen aufzeichnungen einstellungen"],
 ];
 
 /** Lowercase without accents, ß and punctuation: "Verschleiß-Kosten" → "verschleiss kosten". */
