@@ -1,0 +1,3 @@
+- **Snow on the PV modules:** Sunflow follows how much snow lies there. A little is gone within hours above freezing or in the sun, much stays for days. Before, a centimetre could keep the PV forecast near zero for days and charge the battery from the grid for it.
+- **Heat pump, write less often:** under Settings → Heat pump a larger deadband can be chosen per heat pump, which spares its memory (EEPROM). For each value Sunflow shows how often it would have written over the last 14 days and about how far the room is off its setpoint. Without a setting everything stays as before.
+- **Connect device directly:** devices without an integration in Home Assistant are now added under Settings → Devices, and the device's page opens with its live values.
