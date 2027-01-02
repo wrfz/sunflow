@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.87.1
+
+### New
+
+"Connect device directly" (devices without an integration in Home Assistant) moved from Settings → Integrations to Settings → Devices, in the first setup to the choice of devices. Once connected, the device's page opens with its live values.
+
+Heat pump: a larger deadband can be chosen per heat pump under Settings → Heat pump ("Write less often"), so Sunflow writes to the heat pump's memory (EEPROM) less often. It decides when Sunflow follows a new flow target; the protection against shutdowns keeps working with the measured swing. For each value the settings show how often Sunflow would have written over the last 14 days (on average and at most) and about how far the room is off its setpoint before Sunflow writes. Without a setting everything stays as before.
+
 ## 0.87.0
 
 Stable release with the changes of the Edge versions below.
