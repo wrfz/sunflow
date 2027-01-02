@@ -68,7 +68,7 @@ from .learned import Values
 from .limits import ControlSettings, clamp, round_near, round_up, setpoint_range
 from .own_curve import OwnCurve
 from .states import CURVE, DIRECT, FLOW_SETPOINT, HEATING, HEATING_LIMIT, Evaluation, Reading
-from .writer import Pending, Request
+from .writer import DEADBAND, Pending, Request
 
 _LOGGER = logging.getLogger(__name__)
 _EPS = 1e-6
@@ -282,6 +282,9 @@ class Guard:
         self._allowed: float | None = None
         self._request_allowed: float | None = None
         self._lowered = False
+        # The flow target a move of the set value heads to (12, the user's deadband); None: no move runs, the
+        # written value stays (in memory only: after a restart no move runs)
+        self.heading_c: float | None = None
         # A write that failed but may have arrived all the same, with its journal entry (unclear)
         self._open: tuple[dict[str, Any], tuple[str, bool] | None] | None = None
         self.last: GuardResult | None = None
@@ -440,6 +443,7 @@ class Guard:
                 self.limit_c = actual
             else:
                 self.written_c, self.written_at, self.written_reason = actual, now, FOREIGN
+                self.heading_c = None
                 changed = True
             self._foreign_event(data, result, seen.change)
         elif seen.own and not curve:
@@ -472,6 +476,7 @@ class Guard:
             return
         if changed:
             self.written_c, self.written_at, self.written_reason = current, now, FOREIGN
+            self.heading_c = None
         elif data.writing and (self.written_at is None or now - self.written_at >= timedelta(seconds=settings.adopt_delay_s)):
             # The heat pump follows its outside temperature; once it took Sunflow's last write over
             self.written_c = current
@@ -600,6 +605,28 @@ class Guard:
         # Without a time: the minimum duration of the block was over before the first release
         self.block, self.block_at, self.block_reason = True, None, ROOM_WARM
         return True
+
+    def _heading(self, data: GuardInput, result: GuardResult, commit: bool) -> float | None:
+        """Where the set value heads (12). Without a larger deadband of the user: the flow target. With it a move to
+        the flow target starts once the target is further than that deadband from the written value (at a limit of
+        the range at once: the target cannot move further away there); during the move the set value follows the
+        target in the steps the protection allows, until it is within the measured deadband of it. None while no
+        move runs: the written value stays. commit: start or end the move."""
+        desired, limits = result.desired_c, result.limits
+        if desired is None or self.written_c is None or limits is None:
+            return None
+        settings = data.settings
+        if settings.target_deadband <= settings.deadband + _EPS:
+            return desired
+        at_limit = desired <= limits[0] + _EPS or desired >= limits[1] - _EPS
+        moving = self.heading_c is not None and abs(self.written_c - desired) > settings.deadband + _EPS
+        if moving or at_limit or abs(desired - self.written_c) > settings.target_deadband + _EPS:
+            if commit:
+                self.heading_c = desired
+            return desired
+        if commit:
+            self.heading_c = None
+        return None
 
     def _own_limit(self, data: GuardInput) -> float | None:
         """The setpoint the heat pump keeps to while it limits itself (4); None while the written value is in force."""
@@ -798,7 +825,8 @@ class Guard:
             self._request(result, bound, TRACK)
             return
         if settling or result.desired_c is None or not data.evaluation.valid:
-            if result.desired_c is not None and abs(result.desired_c - self.written_c) > data.settings.deadband + _EPS:
+            heading = self._heading(data, result, commit=False)
+            if heading is not None and abs(heading - self.written_c) > data.settings.deadband + _EPS:
                 # The flow target would be written: why not yet, and until when (all waiting times)
                 evaluation = data.evaluation
                 ends = [self.run_since + LOWER_AFTER] if settling and self.run_since is not None else []
@@ -811,7 +839,9 @@ class Guard:
                 # No flow target (no outside temperature): the room alone decides about the block
                 self._block_warm(data, result, low)
             return
-        wanted = max(result.desired_c, bound) if bound is not None else result.desired_c
+        heading = self._heading(data, result, commit=True)
+        goal = heading if heading is not None else self.written_c
+        wanted = max(goal, bound) if bound is not None else goal
         if wanted >= in_force - data.settings.deadband - _EPS:
             recent = self.bound(data, low, high, allowed, now - PEAK_RECENT)
             nothing_left = max(result.desired_c, recent or low) >= in_force - data.settings.deadband - _EPS
@@ -820,9 +850,12 @@ class Guard:
                 return
             if own_limit is not None:
                 # Only a value below its own setpoint changes what the heat pump does
-                if abs(result.desired_c - self.written_c) > data.settings.deadband + _EPS:
+                if abs(goal - self.written_c) > data.settings.deadband + _EPS:
                     result.wait = _wait(SELF_LIMITED)
                 return
+        if heading is None and abs(result.desired_c - self.written_c) > _EPS:
+            # The flow target is within the user's deadband of the written value
+            result.wait = _wait(DEADBAND)
         self._request_allowed = allowed
         self._request(result, wanted, NORMAL_WRITE)
 
@@ -845,7 +878,7 @@ class Guard:
                 watch.seen_c = value
             watch.settled()
         self.curve_room_c, self.limit_c, self.limit_for = reading.curve_room_c, reading.values.get(MAX_FLOW_ROLE), None
-        self.written_at, self.written_reason, self._open = None, None, None
+        self.written_at, self.written_reason, self._open, self.heading_c = None, None, None, None
         blocked = reading.blocked
         if self.release_at is not None:
             if blocked is not False:

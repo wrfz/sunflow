@@ -45,7 +45,7 @@ from sunflow.heat_pump.house import (
 from sunflow.heat_pump.learned import values as guard_values
 from sunflow.heat_pump.limits import (
     ControlSettings,
-    effective_deadband,
+    measured_deadband,
     setpoint_range,
     surface_range,
 )
@@ -787,7 +787,8 @@ async def deadband_status(request: Request, device: Any, profile: dict[str, Any]
     )
     flow = getattr(_recorder(request), "flow", None)
     swing = guard_values(settings, (getattr(flow, "learned", None) or {}).get(device.id)).steady_swing
-    measured = effective_deadband(replace(settings, user_deadband=None), swing)
+    settings = replace(settings, deadband=measured_deadband(settings, swing))
+    measured = settings.deadband
     state = ((_recorder(request).status() if _recorder(request) is not None else {}).get(device.id) or {}).get("flow") or {}
     kp, share = (state.get("parameters") or {}).get("kp"), (state.get("curve") or {}).get("share")
     tz = await _local_tz(request)
@@ -810,7 +811,7 @@ async def deadband_status(request: Request, device: Any, profile: dict[str, Any]
     values = sorted({*(v for v in DEADBAND_CHOICES_K if v > measured + 1e-9), *([device.flow_deadband_k] if device.flow_deadband_k else [])})
     return {
         "deadband_k": device.flow_deadband_k, "swing_k": swing, "measured_k": round(measured, 2),
-        "effective_k": round(effective_deadband(settings, swing), 2), "max_k": DEADBAND_USER_MAX_K,
+        "effective_k": round(settings.target_deadband, 2), "max_k": DEADBAND_USER_MAX_K,
         "days": DEADBAND_PREVIEW_DAYS, "choices": [choice(None), *(choice(v) for v in values)],
     }
 

@@ -2072,7 +2072,7 @@ class SunflowHeatPump extends LitElement {
     return html`
       <fieldset class="group">
         <legend>${title}</legend>
-        <p class="help small">${t("Jeder Schreibvorgang belastet den Speicher (EEPROM) der Wärmepumpe. Sunflow schreibt das Vorlauf-Ziel erst, wenn es um mehr als die Totzone vom geschriebenen Wert abweicht. Eine größere Totzone heißt weniger Schreibvorgänge; der Vorlauf liegt dafür weiter neben dem Ziel. Die Schwankung der Anlage ist die kleinste Totzone, darunter zeigt sich eine Änderung im Vorlauf nicht.")}</p>
+        <p class="help small">${t("Jeder Schreibvorgang belastet den Speicher (EEPROM) der Wärmepumpe. Sunflow schreibt das Vorlauf-Ziel erst, wenn es um mehr als die Totzone vom geschriebenen Wert abweicht. Eine größere Totzone heißt weniger Schreibvorgänge; der Vorlauf liegt dafür weiter neben dem Ziel. Sie entscheidet nur, wann Sunflow einem neuen Vorlauf-Ziel folgt; der Schutz (Stufen beim Absenken, Sperre, Wiederanlauf) rechnet weiter mit der gemessenen Schwankung. Die Schwankung der Anlage ist die kleinste Totzone, darunter zeigt sich eine Änderung im Vorlauf nicht.")}</p>
         <label class="field">
           <span class="field-label">${t("Totzone")}</span>
           <select ?disabled=${this._busy} @change=${(e) => this._saveDeadband(device.id, data.choices[Number(e.target.value)].deadband_k)}>
@@ -2080,9 +2080,9 @@ class SunflowHeatPump extends LitElement {
           </select>
         </label>
         ${p
-          ? html`<p class="small">${t("Mit diesem Wert hätte Sunflow in den letzten {days} Tagen im Mittel {mean}, höchstens {max} Regelungen pro Tag gemacht. Der Vorlauf lag dabei bis zu {offset} K neben dem Ziel.", { days: p.days, mean: decimal(p.writes_mean.toFixed(1)), max: p.writes_max, offset: one(p.offset_max_k) })}
+          ? html`<p class="small">${t("Mit diesem Wert hätte Sunflow in den letzten {days} Tagen im Mittel {mean}, höchstens {max} Regelungen pro Tag gemacht.", { days: p.days, mean: decimal(p.writes_mean.toFixed(1)), max: p.writes_max })}
               ${selected.room_k != null ? t("Der Raum weicht etwa ±{room} K vom Soll ab, bevor Sunflow schreibt.", { room: decimal(selected.room_k.toFixed(2).replace(/0$/, "")) }) : nothing}</p>
-            <p class="small muted">${t("Nachgerechnet aus dem aufgezeichneten Vorlauf-Ziel; Schutzschritte und bei „Witterungsgeführt“ das Nachziehen der Heizkurve kommen dazu, tatsächlich sind es daher etwas mehr.")}</p>`
+            <p class="small muted">${t("Nachgerechnet aus dem aufgezeichneten Vorlauf-Ziel; Schutzschritte und bei „Witterungsgeführt“ das Nachziehen der Heizkurve kommen dazu, tatsächlich sind es daher etwas mehr. Der Schutz gegen Abschaltungen kann das Absenken zusätzlich bremsen: Sunflow senkt dann in Stufen der gemessenen Schwankung.")}</p>`
           : html`<p class="small muted">${t("Noch keine Aufzeichnung der letzten Tage: Die Vorschau erscheint, sobald ein ganzer Tag aufgezeichnet ist.")}</p>`}
       </fieldset>
     `;

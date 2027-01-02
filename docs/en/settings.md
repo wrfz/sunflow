@@ -310,12 +310,14 @@ depends on the weather and is not known.
 target only when it differs from the written value by more than the deadband. Without a setting that is the
 measured swing of the flow (a smaller change does not show in the flow). Under Settings → Heat pump a larger
 deadband can be chosen per heat pump (up to 5 K): fewer writes, the flow then lies further from the target. Each
-value shows what it would have caused over the last 14 days: writes per day (on average and at most), how far
-the flow was at most from the target, and about how far the room is off its setpoint before Sunflow writes
-(deadband ÷ gain of the correction). The numbers are recomputed from the recorded flow target; protection steps
-and, with "weather dependent", following the heating curve come on top, so the real count is somewhat higher.
-The deadband holds for every normal write, also when lowering; protection steps (restart, tracking) write
-without it.
+value shows what it would have caused over the last 14 days: writes per day (on average and at most) and about
+how far the room is off its setpoint before Sunflow writes (deadband ÷ gain of the correction). The numbers are
+recomputed from the recorded flow target; protection steps and, with "weather dependent", following the heating
+curve come on top, so the real count is somewhat higher. The deadband you set only decides when Sunflow follows
+a new flow target (at a limit of the set value at once). The protection keeps reckoning with the measured swing:
+when lowering, Sunflow goes in steps within what the compressor ran through, which can slow lowering down
+further; the block for a room too warm comes only once nothing is left to lower; restart and tracking write
+without a deadband.
 
 **Protection against shutdowns:** a heat pump stops the compressor when the flow lies too far above the
 setpoint. When Sunflow lowers the set value too far, it causes that itself. How far "too far" is, is not in the

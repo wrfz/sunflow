@@ -481,14 +481,19 @@ Stunde. Warum ein Wert gerade wartet, wird angezeigt.
   nur bei gültigem Heizbetrieb (4); Wiederanlauf und Nachführen auch sonst. Die Totzone ist die gemessene
   Schwankung (11), mindestens die Schrittweite: Eine kleinere Änderung zeigt sich im Vorlauf der Anlage nicht.
   Je Wärmepumpe kann der Nutzer eine größere Totzone einstellen (höchstens 5 K): weniger Schreibvorgänge, der
-  Stellwert liegt dafür weiter neben dem Vorlauf-Ziel. Die Einstellung gilt überall, wo die Totzone gilt; sie
-  senkt die Totzone nie unter die Schwankung. Zur Wahl zeigt Sunflow je Wert, was er in den letzten 14 Tagen
-  bewirkt hätte: Schreibvorgänge je Tag (Mittel und höchstens) und wie weit der Stellwert höchstens neben dem
-  Vorlauf-Ziel lag – nachgerechnet aus dem aufgezeichneten Vorlauf-Ziel: geschrieben wird in einer Zeile mit
-  gültigem Heizbetrieb, wenn es mehr als die Totzone vom zuletzt geschriebenen Wert abweicht und der
-  Mindestabstand vorbei ist (Schutzschritte, Rundung und bei „Witterungsgeführt“ das Nachziehen der Kurve der WP
-  rechnet sie nicht). Dazu, wie weit der Raum etwa vom Soll abweicht, bevor geschrieben wird: Totzone ·
-  Anteil ÷ Kp (9).
+  Stellwert liegt dafür weiter neben dem Vorlauf-Ziel. Sie entscheidet nur, **wann der Stellwert dem Vorlauf-Ziel
+  folgt**: sobald es mehr als die eingestellte Totzone vom geschriebenen Wert entfernt ist, an einer Grenze des
+  Stellwerts (10) sofort. Dann folgt er ihm in den Stufen, die der Schutz erlaubt, bis er innerhalb der gemessenen
+  Schwankung am Ziel ist. Die Stufen (Untergrenze, 11), Eigenbegrenzung (4), Übernahmeprüfung und gewolltes Aus (11)
+  rechnen weiter mit der gemessenen Schwankung; bei „Witterungsgeführt“ zieht Sunflow die Kurve der WP erst nach,
+  wenn ihr Vorlauf-Soll mehr als die eingestellte Totzone vom Vorlauf-Ziel abweicht. Ohne Einstellung folgt der
+  Stellwert immer dem Vorlauf-Ziel. Ob er gerade folgt, hält Sunflow nur im Speicher; nach einem Neustart, einer
+  Übernahme oder einem fremden Schreiber folgt er erst wieder, wenn das Ziel weit genug weg ist. Zur Wahl zeigt Sunflow je Wert die Schreibvorgänge je Tag der letzten 14 Tage (Mittel und
+  höchstens), nachgerechnet aus dem aufgezeichneten Vorlauf-Ziel: geschrieben wird in einer Zeile mit gültigem
+  Heizbetrieb, wenn es mehr als die Totzone vom zuletzt geschriebenen Wert abweicht und der Mindestabstand vorbei
+  ist (Schutzschritte, Stufen beim Absenken, Rundung und bei „Witterungsgeführt“ das Nachziehen der Kurve der WP
+  rechnet sie nicht; der Schutz kann das Absenken zusätzlich bremsen). Dazu, wie weit der Raum etwa vom Soll
+  abweicht, bevor geschrieben wird: Totzone · Anteil ÷ Kp (9).
 - **Wartegrund:** Weicht der Stellwert vom Vorlauf-Ziel ab, zeigt der Status, warum er wartet (lernt noch,
   nach dem Start, kein gültiger Heizbetrieb mit Gründen, WP begrenzt selbst, Warmwasser/Abtauen, Kompressor aus,
   Sperre, Mindestabstand, Budget, Totzone, Schreiben fehlgeschlagen) und, wenn bekannt, bis wann (Ende von

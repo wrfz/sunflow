@@ -322,11 +322,14 @@ schreibt das Vorlauf-Ziel erst, wenn es um mehr als die Totzone vom geschriebene
 ist das die gemessene Schwankung des Vorlaufs (kleiner zeigt sich eine Änderung im Vorlauf nicht). Unter
 Einstellungen → Wärmepumpe lässt sich je Wärmepumpe eine größere Totzone wählen (bis 5 K): weniger
 Schreibvorgänge, der Vorlauf liegt dafür weiter neben dem Ziel. Zu jedem Wert steht, was er in den letzten 14
-Tagen bewirkt hätte: Regelungen pro Tag (im Mittel und höchstens), wie weit der Vorlauf höchstens neben dem Ziel
-lag und etwa wie weit der Raum vom Soll abweicht, bevor Sunflow schreibt (Totzone ÷ Verstärkung der Korrektur).
-Die Zahlen sind aus dem aufgezeichneten Vorlauf-Ziel nachgerechnet; Schutzschritte und bei „Witterungsgeführt“
-das Nachziehen der Heizkurve kommen dazu, tatsächlich sind es daher etwas mehr. Die Totzone gilt für alle
-normalen Schreibvorgänge, auch beim Absenken; Schutzschritte (Wiederanlauf, Nachführen) schreiben ohne sie.
+Tagen bewirkt hätte: Regelungen pro Tag (im Mittel und höchstens) und etwa wie weit der Raum vom Soll abweicht,
+bevor Sunflow schreibt (Totzone ÷ Verstärkung der Korrektur). Die Zahlen sind aus dem aufgezeichneten Vorlauf-Ziel
+nachgerechnet; Schutzschritte und bei „Witterungsgeführt“ das Nachziehen der Heizkurve kommen dazu, tatsächlich
+sind es daher etwas mehr. Die eingestellte Totzone entscheidet nur, wann Sunflow einem neuen Vorlauf-Ziel folgt
+(an einer Grenze des Stellwerts sofort). Der Schutz rechnet weiter mit der gemessenen Schwankung: Beim Absenken
+geht Sunflow in Stufen innerhalb dessen, was der Kompressor ausgehalten hat, und das kann das Absenken zusätzlich
+bremsen; die Sperre bei zu warmem Raum kommt erst, wenn nichts mehr abzusenken ist; Wiederanlauf und Nachführen
+schreiben ohne Totzone.
 
 **Schutz vor Abschaltungen:** Eine Wärmepumpe schaltet den Kompressor ab, wenn der Vorlauf zu weit über dem
 Soll liegt. Senkt Sunflow den Stellwert zu weit, löst es das selbst aus. Wie weit „zu weit“ ist, steht nicht
